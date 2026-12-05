@@ -1,6 +1,6 @@
 # Security — Brain Yoga Classes website
 
-Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 2.** Sections marked _pending_ are filled in later phases.
+Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 3.** Sections marked _pending_ are filled in later phases.
 
 ## Versions (checked 5 Dec 2026)
 
@@ -11,6 +11,7 @@ Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Pha
 | next | 16.4.6 | 16.5.0 blocked by the 3-day release-age gate. **Must upgrade to the 15 Dec 2026 security release (16.5.x) before launch.** |
 | react / react-dom | 19.3.1 | |
 | motion | 14.14.0 | 15.x blocked by the release-age gate |
+| zod | 4.6.7 | form validation, shared by browser and `/api/enquiry` |
 | `npm audit` | 0 vulnerabilities | 5 Dec 2026 |
 
 ## Headers (`next.config.ts`, every route)
@@ -62,6 +63,8 @@ Tested 5 Dec 2026 on Next 16.4.6 with `experimental.sri` (sha256), `next build &
   After the change: 0 CSP violations, page hydrates.
 - Mitigations still in place: no `dangerouslySetInnerHTML` (ESLint `react/no-danger` = error, one JSON-LD helper excepted),
   no user HTML, no third-party scripts except GA after consent, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`.
+- **Our own inline script:** one ~200-byte script in `<head>` (root layout) that reads `sessionStorage` and adds a class to
+  `<html>` for the once-per-session homepage intro. No user input, no network, no `dangerouslySetInnerHTML` (React 19 `<script>` children).
 - **Re-test after every Next.js upgrade**; drop `'unsafe-inline'` if Next starts hashing its inline scripts.
 
 ## Framework settings
@@ -85,6 +88,7 @@ The age gate already did its job once: it refused `next@16.5.0` (2.6 days old) o
 Runtime dependencies (one line each, kept few):
 - `next`: framework.
 - `react`, `react-dom`: UI library required by Next.
+- `zod`: one schema file for form rules, used by the browser for messages and by `/api/enquiry` to re-check every request (SECURITY-PROMPT §3.4).
 - `motion`: height/layout animations the brief asks for (accordion, later the first-load sequence); loaded as `LazyMotion` + `domAnimation`, honours reduced motion.
 
 ## Pending

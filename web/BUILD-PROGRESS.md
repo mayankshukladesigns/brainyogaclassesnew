@@ -33,7 +33,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 ## Phases 2–8
 
 - [x] 2. Shared UI and section components (see below)
-- [ ] 3. Homepage + first-load animation
+- [x] 3. Homepage + first-load animation (see below)
 - [ ] 4. Programs, class template + 10 class pages, Daycare
 - [ ] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops
 - [ ] 6. About, Blogs + 4 MDX articles, 404
@@ -48,6 +48,20 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] `/styleguide` component sheet, only in builds made with `STYLEGUIDE=1` (otherwise a static 404, noindex)
 - [x] Verified at 1440, 390, 360 px: no horizontal scroll, reveals fire, accordion keyboard + `aria-expanded`
 - Deferred to the pages that use them: form parts (Phase 5), class-page blocks (Phase 4), blog/about blocks (Phase 6)
+
+## Phase 3 — homepage
+
+- [x] All sections of `Main.dc.html`: hero, abacus band, class bento, founder note, classroom mosaic + gallery fan,
+      parent reviews, daycare band, FAQs, "Starting is easy" (steps, demo form, visit card with the drawn map). No prices.
+- [x] First load, once per tab session: header drops in, headline lines rise from their masks (80 ms stagger), photo pill
+      scales from 0.9, the Kalam note's arrow draws in; abacus beads slide along their rods with a soft spring when the band
+      scrolls into view. Reduced motion: nothing moves. No JavaScript: nothing is hidden.
+- [x] Homepage demo form: zod rules shared with the future `/api/enquiry` (`src/lib/enquiry-schema.ts`), summary + field
+      messages, focus + one shake on the first error, consent tick, honeypot, `startedAt`, locked "Booking your demo…" button,
+      sent / failed / 429 states. **Until Phase 5 builds `/api/enquiry`, submitting shows the "didn't send" state.**
+- [x] Photos copied with `scripts/import-images.mjs` (strips EXIF/XMP from WebP, prints sizes; `--check` audits a folder).
+- [x] Verified at 1440, 1024, 390, 360 px: no horizontal scroll, one `<h1>`, no CSP errors (console 404s are only prefetches of
+      pages not built yet), form error / failed / sent states, intro and bead animations.
 
 ## Notes / decisions
 
@@ -73,6 +87,15 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - **Review stars are plum everywhere** (BUILD-BRIEF), although some class-page drawings show gold ★.
 - **Reveal-on-scroll is CSS + one IntersectionObserver;** the hidden start state only applies under `@media (scripting: enabled)`,
   so content is always visible without JavaScript.
+- **"Once per session" intro:** a ~200-byte inline script in `<head>` reads `sessionStorage` before first paint and adds
+  `intro-play` (first homepage load in this tab) or `intro-seen` to `<html>`. CSS does all the animating; `HomeIntro`
+  sets the flag, `BeadBand` marks the beads as seen. Landing on another page first and then opening Home skips the hero
+  intro but still plays the beads once.
+- **Homepage form fields** use the Contact demo names (`Parent_Name`, `WhatsApp_Number`, `Child_Age`, `form: "demo"`);
+  age range 2–18 as on the live form (the drawing's input said 3–18).
+- **Small layout additions not in the drawing:** hero headline steps to 72px between 900 and 1100px (92px would wrap
+  awkwardly there); on phones the abacus-band beads shrink (28/24px) so the longest rod fits 360px; mosaic photo labels
+  shrink under 900px so they don't cover the photos; the visit-card map stops growing at 300px tall.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
@@ -82,3 +105,6 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 3. CSP needs `'unsafe-inline'` in `script-src` (see SECURITY.md). Security headers grade will be A, not A+, unless Next adds inline-script hashing.
 4. Brochure: the live `Brochure.pdf` (11 MB) is served at the same URL. Is it still current? A smaller file would help phones.
 5. Is "Hindi pages are coming soon." OK for the हिंदी button until the Hindi pages are built?
+6. The consent wording on every form is the SECURITY-PROMPT draft ("I’m the parent or guardian. Brain Yoga Classes may
+   contact me…"); the client should approve it. The error line "Tick the box so we can contact you about this request."
+   is new wording (not on the states boards).

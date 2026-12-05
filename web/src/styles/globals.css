@@ -362,6 +362,151 @@ html:has(.menu-sheet[open]) {
 }
 
 /* =========================================================================
+   Homepage first load, once per session (BUILD-BRIEF §5)
+   A tiny inline script in the root layout adds `intro-play` to <html> before
+   the first paint, only on "/" and only if this tab hasn't seen the intro.
+   Without JavaScript nothing is hidden. With reduced motion nothing moves.
+   ========================================================================= */
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. Header fades in and drops 8px. */
+  html.intro-play .site-header {
+    animation: intro-drop 200ms var(--ease-out) both;
+  }
+  /* 2. Headline lines rise 24px out of their mask, 80ms apart; the photo pill scales from 0.9. */
+  html.intro-play .hero-line > span {
+    animation: intro-rise 600ms var(--ease-out) both;
+    animation-delay: calc(180ms + var(--line, 0) * 80ms);
+  }
+  html.intro-play .hero-pill {
+    animation: intro-pill 600ms var(--ease-out) 340ms both;
+  }
+  /* 3. The Kalam note and its arrow draw in after the headline. */
+  html.intro-play .hero-note-text {
+    animation: intro-fade 360ms ease-out 820ms both;
+  }
+  html.intro-play .hero-note path {
+    stroke-dasharray: 1;
+    animation: intro-draw 520ms var(--ease-out) 760ms both;
+  }
+
+  /* 4. Signature: abacus beads slide along their rods into place with a soft
+        spring when the band scrolls into view (BeadBand.tsx sets data-shown). */
+  @media (scripting: enabled) {
+    html:not(.intro-seen) .bead-band:not([data-shown]) .rod-bead {
+      opacity: 0;
+      translate: -220px 0;
+    }
+  }
+  .rod-bead {
+    transition:
+      translate 900ms cubic-bezier(0.34, 1.32, 0.64, 1),
+      opacity 300ms ease-out;
+    transition-delay: var(--delay, 0ms);
+  }
+}
+/* Headline line mask: padded so descenders and the photo pill aren't clipped. */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  padding: 0.1em 0.12em 0.14em;
+  margin: -0.1em -0.12em -0.14em;
+}
+.hero-line > span {
+  display: inline-block;
+}
+
+@keyframes intro-drop {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+@keyframes intro-pill {
+  from {
+    scale: 0.9;
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Homepage gallery fan: four polaroids spread on hover / keyboard focus. */
+.fan .pol {
+  position: absolute;
+  top: 10px;
+  width: 118px;
+  background: #fff;
+  padding: 6px 6px 24px;
+  box-shadow: 0 12px 24px -14px rgba(42, 23, 68, 0.55);
+  transition: transform 350ms var(--ease-out);
+}
+.fan .p1 {
+  left: 0;
+  transform: rotate(-9deg);
+}
+.fan .p2 {
+  left: 52px;
+  transform: rotate(-3deg);
+}
+.fan .p3 {
+  left: 104px;
+  transform: rotate(4deg);
+}
+.fan .p4 {
+  left: 156px;
+  transform: rotate(10deg);
+}
+.fan:is(:hover, :focus-visible) .p1 {
+  transform: rotate(-15deg) translate(-16px, -4px);
+}
+.fan:is(:hover, :focus-visible) .p2 {
+  transform: rotate(-6deg) translate(-6px, -10px);
+}
+.fan:is(:hover, :focus-visible) .p3 {
+  transform: rotate(6deg) translate(6px, -10px);
+}
+.fan:is(:hover, :focus-visible) .p4 {
+  transform: rotate(15deg) translate(18px, -2px);
+}
+
+/* Invalid field: shakes once (2px, 200ms) when the form shows its errors. */
+@media (prefers-reduced-motion: no-preference) {
+  .field-shake {
+    animation: field-shake 200ms ease-in-out;
+  }
+}
+@keyframes field-shake {
+  25% {
+    translate: -2px 0;
+  }
+  75% {
+    translate: 2px 0;
+  }
+}
+
+/* Lined notebook paper (founder note). */
+.ruled-paper {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(var(--paper) 0 39px, var(--rule-blue) 39px 40px);
+}
+
+/* =========================================================================
    Page transitions (React <ViewTransition>, BUILD-BRIEF §5)
    Header stays put; page content cross-fades and rises 12px (~280ms);
    the coral nav underline slides to the new link.
