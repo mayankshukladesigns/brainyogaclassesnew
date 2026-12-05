@@ -1,6 +1,6 @@
 # Security — Brain Yoga Classes website
 
-Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 5.** Sections marked _pending_ are filled in later phases.
+Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 6.** Sections marked _pending_ are filled in later phases.
 
 ## Versions (checked 5 Dec 2026)
 
@@ -13,7 +13,10 @@ Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Pha
 | motion | 14.14.0 | 15.x blocked by the release-age gate |
 | zod | 4.6.7 | form validation, shared by browser and `/api/enquiry` |
 | botid | 1.5.14 | Vercel BotID on `POST /api/enquiry`; published 30 Nov 2026 (past the gate), no dependencies |
-| `npm audit` | 0 vulnerabilities | 5 Dec 2026 |
+| @next/mdx | 16.4.6 | dev only: compiles the 4 blog articles at build time |
+| @mdx-js/loader, @mdx-js/react | 3.1.1 | dev only, needed by `@next/mdx` |
+| @types/mdx | 2.0.14 | dev only, types |
+| `npm audit` | 0 vulnerabilities | 5 Dec 2026 (after the MDX packages) |
 
 ## Headers (`next.config.ts`, every route)
 
@@ -137,6 +140,20 @@ injection in school, header injection in name and in email, not JSON, wrong cont
 over 8 KB, GET. Also: `GET /api/health`, honeypot filled and sent under 3 s (200, not forwarded), FormSubmit error and
 timeout (502). `--bot` run with `BOTID_DEV_BYPASS=BAD-BOT`: "BotID says bot" → 403.
 
+## MDX (blog articles)
+
+- Dev dependencies only: `@next/mdx`, `@mdx-js/loader`, `@mdx-js/react`, `@types/mdx` (exact versions, past the age gate).
+  They brought in ~110 unified/remark packages; none has an install script, `npm audit` is still 0.
+- MDX comes only from repo files (`src/content/blog/*.mdx`), imported by static routes and compiled at build time.
+  Nothing is fetched or compiled at runtime, and there is no user-supplied MDX.
+- `createMDX({})` with no remark/rehype plugins: no raw-HTML pass-through (`rehype-raw`), no `dangerouslySetInnerHTML`.
+  Article links are plain `<a>`; the only custom element is `<ContactLine>`.
+
+## 404 page
+
+`not-found.tsx` is served with status 404, and Next adds `<meta name="robots" content="noindex">`. It shows no path,
+error or stack details.
+
 ## Media metadata (§4)
 
 - Photos: `scripts/import-images.mjs` strips EXIF/XMP from WebP; `--check public/images` finds none.
@@ -148,6 +165,8 @@ timeout (502). `--bot` run with `BOTID_DEV_BYPASS=BAD-BOT`: "BotID says bot" →
 - The Google Maps embed on `/contact` loads only near the map, sandboxed (`allow-scripts allow-same-origin allow-popups
   allow-popups-to-escape-sandbox`); `frame-src` allows only `https://www.google.com`. It shares the visitor’s IP with
   Google; `/privacy` must say so (Phase 7).
+- Blog and flower drawings (`design-handoff/assets/illustrations/*.svg`) are inlined as React components; their C2PA
+  `<metadata>` block was dropped in the conversion.
 
 ## Pending
 

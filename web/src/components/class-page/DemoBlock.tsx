@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ClassDemoForm } from "@/components/forms/ClassDemoForm";
 import type { BeadColour } from "@/content/classes";
 import type { ProgramKey } from "@/lib/enquiry-schema";
@@ -6,13 +7,14 @@ import type { ProgramKey } from "@/lib/enquiry-schema";
  * The plum "Book a free demo" panel (generators/blocks.py demo_block), with
  * id="book" — the target of the hero CTA and the header's "Book a free demo"
  * on class pages and Daycare. Left: Kalam note, heading, three numbered steps.
- * Right: the form, pre-set to this page's program.
+ * Right: the form, pre-set to this page's program, or any form passed as `form`
+ * (About uses the general demo form with an "Interested in" choice).
  */
-type DemoBlockProps = {
+type ProgramForm = { program: ProgramKey; programName: string; colour: BeadColour; form?: never };
+type OtherForm = { form: ReactNode; program?: never; programName?: never; colour?: never };
+
+type DemoBlockProps = (ProgramForm | OtherForm) & {
   heading: string;
-  program: ProgramKey;
-  programName: string;
-  colour: BeadColour;
   note?: string;
   /** Daycare's second step reads "You see the daycare space". */
   secondStep?: string;
@@ -27,6 +29,7 @@ export function DemoBlock({
   program,
   programName,
   colour,
+  form,
   note = "Free, no obligation",
   secondStep = "Your child tries a real class",
   submitLabel = "Book my free demo",
@@ -62,13 +65,16 @@ export function DemoBlock({
           </ol>
         </div>
         <div className="rounded-md bg-dark-panel-2 p-8 max-sm:p-5">
-          <ClassDemoForm
-            program={program}
-            programName={programName}
-            colour={colour}
-            submitLabel={submitLabel}
-            sentHeading={sentHeading}
-          />
+          {form ??
+            (program && programName && colour && (
+              <ClassDemoForm
+                program={program}
+                programName={programName}
+                colour={colour}
+                submitLabel={submitLabel}
+                sentHeading={sentHeading}
+              />
+            ))}
         </div>
       </div>
     </section>

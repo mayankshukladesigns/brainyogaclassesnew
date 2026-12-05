@@ -1,3 +1,4 @@
+import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 
 /*
@@ -82,4 +83,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Blog articles are MDX files in src/content/blog/, imported by their pages and compiled at
+// build time. No remark/rehype plugins, so no raw HTML (SECURITY-PROMPT §1.6).
+const withMDX = createMDX({});
+
+export default withMDX(nextConfig);

@@ -36,7 +36,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] 3. Homepage + first-load animation (see below)
 - [x] 4. Programs, class template + 10 class pages, Daycare (see below)
 - [x] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops (see below)
-- [ ] 6. About, Blogs + 4 MDX articles, 404
+- [x] 6. About, Blogs + 4 MDX articles, 404 (see below)
 - [ ] 7. SEO, analytics + consent card, `/privacy`, Lighthouse
 - [ ] 8. Security pass, `SECURITY.md` final, live-site headers PR (§8)
 
@@ -111,6 +111,26 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
       failed states against the mock; FAQ search / tabs; gallery viewer (keys, swipe, focus, broken photo, Videos filter);
       all 33 gallery files load; no CSP errors. Console 404s are only links to `/about` and `/blogs` (Phase 6).
 
+## Phase 6 — About, Blogs, MDX articles, 404
+
+- [x] MDX through `@next/mdx` (no remark/rehype plugins, no raw-HTML plugin). Articles are repo files in
+      `src/content/blog/*.mdx`, compiled at build time; `src/mdx-components.tsx` styles headings, lists, links and the
+      `<ContactLine>` box. Article text is the live text, from the start of the article to just before "Want to see…".
+- [x] `/blogs`: "Our blogs" hero, featured card, "More for parents" (3 cards), closing CTA. Card art morphs into the article
+      header (`<ViewTransition>`, shared name per post; reduced motion = no morph).
+- [x] 4 articles at their live URLs: breadcrumbs, read time, h1 + opening paragraph, drawing, sticky "In this article"
+      list (links to the `## ` headings), "Classes that train exactly this" (2 class cards), plum CTA, "More articles".
+- [x] `/about`: hero with the founder's quote and two photos, "Our story, in 30 seconds" (5 steps with arrows; vertical on
+      phones), "What we build in every child", ideology + "six ideas" flower, founder notebook, "Why parents choose us"
+      (stats, cards, promises), 8 parent reviews, "Read our full story" (native `<details>` with the complete live
+      About text in 4 chapters), demo form at `#book`.
+- [x] 404 (`not-found.tsx`): "count the beads…" abacus, Home / Programs / Book a Demo, "Looking for a class?" chips for
+      the 10 classes + Daycare. Served with status 404 and `noindex`.
+- [x] Blog and flower drawings converted from the handoff SVGs to React (their text uses the site fonts).
+- [x] Verified at 1440, 390 and 360 px: no horizontal scroll and one `<h1>` on all 7 pages; every "In this article" link
+      lands on its heading; full story opens/closes; About demo form sends against the mock; titles, canonicals and
+      descriptions checked; only console 404 is the 404 page itself.
+
 ## Notes / decisions
 
 - **Next.js 16.4.6, not 16.5.0 (for now).** 16.5.0 was published 2 Dec 2026, inside the 3-day `min-release-age` gate,
@@ -182,6 +202,24 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
   - The gallery videos keep their C2PA "Content Credentials" box (a signed provenance label, no personal data).
   - The Google Maps embed shares the visitor’s IP address with Google when it loads. Mention it in `/privacy` (Phase 7).
   - Empty admission age shows "Enter an age between 4 and 18." (not the under-4 message).
+- **Phase 6 decisions:**
+  - Article routes are static folders (`src/app/blog-…/page.tsx`), not `[slug]`: the root dynamic segment is already
+    `[classSlug]`, and the live URLs have no `/blog/` prefix.
+  - The article h1, opening paragraph, read time and contents list live in `src/content/blogs.ts`; the MDX holds the body.
+    Heading ids come from `src/lib/heading-id.ts` and must match the `toc` ids (same rule: lowercase, non-alphanumerics →
+    `-`, max 48 characters). If a heading changes, change both.
+  - Live lines that ended with ":" and introduced a list became paragraphs; Address and Phone lines are `<ContactLine>`.
+  - Page titles are the design's; meta descriptions are the live ones (article description = card excerpt).
+  - Read times are the design's rule (words ÷ 200, rounded): 4 / 4 / 4 / 3 minutes.
+  - Related classes per article: memory → Abacus + Vedic, concentration → Abacus + Handwriting, maths → Vedic + Abacus,
+    English → Spoken English + Public speaking.
+  - Only the blog card art morphs for now. The class-card and gallery morphs from the brief are not built yet.
+  - The drawings' C2PA metadata block was dropped when converting them to React (nothing personal in it).
+  - About demo form: dark panel version (`PanelDemoForm`), `form: "demo"` with a Program select; ages 2–18 from the shared
+    demo schema (the drawing says 4–18). The header CTA on `/about` goes to `#book`.
+  - The hero quote is a `<figure>` with `<figcaption>` (a `<footer>` inside it showed up as a second page footer landmark).
+  - About stats (1:5, 25+, 500+, 10+) are the figures on the live homepage.
+  - The full live About text is kept inside "Read our full story", including the "Why choose us?" reasons (see question 15).
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
@@ -206,3 +244,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     reminders by hand when workshops open?
 14. After the first Vercel preview deploy, check that BotID loads with no CSP errors and that the Firewall rate-limit
     rule is in place (see SECURITY.md). I won’t add Firewall rules without your OK.
+15. The live About "Why choose us?" text (kept word for word in "Read our full story") names Akbar, Hitler and others as
+    examples. Should that line stay on the new site?
+16. Blog publish dates: the live articles show none. Phase 7's Article structured data works best with a date. What
+    dates should we use, or should we leave them out?

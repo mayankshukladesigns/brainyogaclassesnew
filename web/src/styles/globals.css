@@ -619,6 +619,20 @@ html:has(.media-viewer[open]) {
   animation: 280ms var(--ease-out) 60ms both vt-rise;
 }
 
+/* Blog card art morphs into the article header art (BlogArt, share="blog-morph"). */
+::view-transition-group(.blog-morph) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--ease-out);
+  z-index: 50;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.blog-morph),
+  ::view-transition-old(.blog-morph),
+  ::view-transition-new(.blog-morph) {
+    animation: none;
+  }
+}
+
 @keyframes vt-fade-out {
   to {
     opacity: 0;

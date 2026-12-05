@@ -45,7 +45,7 @@ export function activeNavHref(pathname: string): string | null {
  */
 export function demoHref(pathname: string): string {
   if (pathname === "/") return "#visit";
-  if (pathname === "/daycare" || classPaths.includes(pathname)) return "#book";
+  if (pathname === "/daycare" || pathname === "/about" || classPaths.includes(pathname)) return "#book";
   if (pathname === "/admissions") return "#apply";
   if (pathname === "/contact") return "#book-demo";
   return "/contact#book-demo";
