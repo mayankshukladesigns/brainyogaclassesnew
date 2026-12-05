@@ -1,0 +1,9 @@
+# Never commit secrets or local-only material (SECURITY-PROMPT §5)
+.env*
+!.env.example
+.vercel
+site/
+AUDIT.md
+_server-info/
+node_modules/
+.DS_Store

@@ -1,0 +1,460 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   Design tokens — copied from design-handoff/tokens.css (the approved redesign).
+   Change values here only; components read them through Tailwind (@theme below)
+   or directly as var(--token).
+   Font families are NOT here: next/font provides them (see src/lib/fonts.ts)
+   and they are mapped in @theme.
+   ========================================================================= */
+:root {
+  /* Ink and text */
+  --ink: #2a1744;
+  --text: #4f4462;
+  --text-muted: #6e6382;
+  --text-on-dark: #d8cdeb;
+
+  /* Surfaces */
+  --white: #ffffff;
+  --lavender-50: #f6f1fd;
+  --lavender-100: #eee6fb;
+  --lavender-150: #f1eafb;
+  --paper: #fffefa;
+  --dark-panel: #2a1744;
+  --dark-panel-2: #3b2559;
+
+  /* Beads */
+  --coral: #ff8f66;
+  --lavender: #b7a2f0;
+  --butter: #ffd25e;
+  --mint: #79cdb0;
+  --sky: #9cc3f2;
+  --peach: #ffbfa6;
+
+  /* Bead tints */
+  --coral-tint: #ffe9df;
+  --lavender-tint: #eee6fb;
+  --butter-tint: #fff4d1;
+  --mint-tint: #e1f4ec;
+  --sky-tint: #e3eefb;
+  --cream-tint: #fff1ea;
+
+  /* Notebook details */
+  --rule-blue: #cfe0f5;
+  --margin-red: #f2a3a3;
+  --grid-line: #eae1f8;
+  --doodle: #d6c7ee;
+  --divider: #ddd2ee;
+  --dash: #d9ccf0;
+  --field-border: #e3daf3;
+
+  /* Status */
+  --red-ink: #d2552e;
+  --whatsapp: #2e9e6b;
+  --error: #b3261e;
+  --error-bg: #fdecea;
+  --placeholder-flag: #b2451f;
+  --focus: #6b4fb3;
+  --star: #e0a419;
+
+  /* Type scale */
+  --fs-hero: 80px;
+  --fs-h2: 52px;
+  --fs-h3: 26px;
+  --fs-lead: 20px;
+  --fs-body: 18px;
+  --fs-small: 15px;
+  --lh-tight: 1.02;
+  --lh-body: 1.6;
+  --track-hero: -2.6px;
+  --track-h2: -1.5px;
+
+  /* Shape */
+  --radius-pill: 999px;
+  --radius-xl: 40px;
+  --radius-lg: 32px;
+  --radius-md: 28px;
+  --radius-sm: 22px;
+  --border: 3px solid var(--ink);
+  --bead-shadow: inset -5px -5px 0 rgba(42, 23, 68, 0.12);
+  --lift-shadow: 0 22px 40px -24px rgba(42, 23, 68, 0.55);
+
+  /* Layout */
+  --container: 1120px;
+  --gutter: 40px;
+  --section-y: 104px;
+  --tap: 44px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 200ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+@media (max-width: 560px) {
+  :root {
+    --gutter: 18px;
+    --fs-hero: 40px;
+    --fs-h2: 32px;
+  }
+}
+
+/* =========================================================================
+   Tailwind theme. Default colours and breakpoints are removed so only the
+   design's palette and breakpoints can be used.
+   Breakpoints follow the design: 560 (phone), 900 (grids stack),
+   1100 (footer 2 cols), 1180 (nav → menu button), 1240 (doodles hide).
+   Use max-* variants for the design's desktop-first rules, e.g. max-md:grid-cols-1.
+   ========================================================================= */
+@theme {
+  --color-*: initial;
+  --breakpoint-*: initial;
+
+  --breakpoint-sm: 560px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1100px;
+  --breakpoint-xl: 1180px;
+  --breakpoint-2xl: 1240px;
+}
+
+@theme inline {
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
+  --font-hand: var(--font-kalam), cursive;
+  --font-hindi: var(--font-mukta), sans-serif;
+
+  --color-ink: var(--ink);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-on-dark: var(--text-on-dark);
+  --color-white: var(--white);
+  --color-lavender-50: var(--lavender-50);
+  --color-lavender-100: var(--lavender-100);
+  --color-lavender-150: var(--lavender-150);
+  --color-paper: var(--paper);
+  --color-dark-panel: var(--dark-panel);
+  --color-dark-panel-2: var(--dark-panel-2);
+  --color-coral: var(--coral);
+  --color-lavender: var(--lavender);
+  --color-butter: var(--butter);
+  --color-mint: var(--mint);
+  --color-sky: var(--sky);
+  --color-peach: var(--peach);
+  --color-coral-tint: var(--coral-tint);
+  --color-lavender-tint: var(--lavender-tint);
+  --color-butter-tint: var(--butter-tint);
+  --color-mint-tint: var(--mint-tint);
+  --color-sky-tint: var(--sky-tint);
+  --color-cream-tint: var(--cream-tint);
+  --color-rule-blue: var(--rule-blue);
+  --color-margin-red: var(--margin-red);
+  --color-grid-line: var(--grid-line);
+  --color-doodle: var(--doodle);
+  --color-divider: var(--divider);
+  --color-dash: var(--dash);
+  --color-field-border: var(--field-border);
+  --color-red-ink: var(--red-ink);
+  --color-whatsapp: var(--whatsapp);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-placeholder-flag: var(--placeholder-flag);
+  --color-focus: var(--focus);
+  --color-star: var(--star);
+
+  --text-hero: var(--fs-hero);
+  --text-h2: var(--fs-h2);
+  --text-h3: var(--fs-h3);
+  --text-lead: var(--fs-lead);
+  --text-body: var(--fs-body);
+  --text-small: var(--fs-small);
+
+  --radius-pill: var(--radius-pill);
+  --radius-xl: var(--radius-xl);
+  --radius-lg: var(--radius-lg);
+  --radius-md: var(--radius-md);
+  --radius-sm: var(--radius-sm);
+
+  --shadow-bead: var(--bead-shadow);
+  --shadow-lift: var(--lift-shadow);
+
+  --ease-soft: var(--ease-out);
+  --container-site: var(--container);
+}
+
+/* =========================================================================
+   Base
+   ========================================================================= */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--white);
+    color: var(--ink);
+    font-family: var(--font-bricolage), system-ui, sans-serif;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--ink);
+  }
+  a:hover {
+    color: var(--focus);
+  }
+
+  /* Visible focus everywhere (quality bar §10). */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--butter);
+    color: var(--ink);
+  }
+
+  [lang="hi"] {
+    font-family: var(--font-mukta), sans-serif;
+  }
+}
+
+/* =========================================================================
+   Layout components
+   ========================================================================= */
+
+/* Skip link: hidden until focused. */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+  color: var(--white);
+}
+
+/* Mobile menu sheet (native <dialog>): slides in from the right. */
+.menu-sheet {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  translate: 100% 0;
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    overlay var(--dur-base) allow-discrete,
+    display var(--dur-base) allow-discrete;
+}
+.menu-sheet[open] {
+  translate: 0 0;
+}
+@starting-style {
+  .menu-sheet[open] {
+    translate: 100% 0;
+  }
+}
+.menu-sheet::backdrop {
+  background: transparent;
+}
+html:has(.menu-sheet[open]) {
+  overflow: hidden;
+}
+
+/* WhatsApp button: pops in 2 s after load with one gentle bounce, once. */
+.wa-float {
+  box-shadow: 0 14px 30px -12px rgba(46, 158, 107, 0.7);
+  animation: wa-pop 520ms var(--ease-out) 2s both;
+}
+@keyframes wa-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  80% {
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* =========================================================================
+   Section components
+   ========================================================================= */
+
+/* Lavender "maths copy" section: faint squared grid at the edges, fading out
+   behind the content (paper.py). */
+.paper {
+  position: relative;
+  isolation: isolate;
+}
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 34px 34px;
+  background-position: center -1px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 45%, #000 100%);
+  mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 45%, #000 100%);
+}
+.doodle {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  color: var(--doodle);
+  font-family: var(--font-kalam), cursive;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 1240px) {
+  .doodle {
+    display: none;
+  }
+}
+
+/* Scroll reveal: hidden start state only when JavaScript runs, so content is
+   never lost without it. Reveal.tsx sets data-shown when in view. */
+@media (scripting: enabled) {
+  .reveal:not([data-shown]) {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+.reveal {
+  transition:
+    opacity 400ms var(--ease-out),
+    translate 400ms var(--ease-out);
+}
+
+/* =========================================================================
+   Page transitions (React <ViewTransition>, BUILD-BRIEF §5)
+   Header stays put; page content cross-fades and rises 12px (~280ms);
+   the coral nav underline slides to the new link.
+   ========================================================================= */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* Everything outside the named parts (e.g. the footer) swaps without animating. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(nav-underline) {
+  z-index: 101;
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(.page-exit) {
+  animation: 140ms ease-in both vt-fade-out;
+}
+::view-transition-new(.page-enter) {
+  animation: 280ms var(--ease-out) 60ms both vt-rise;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Respect reduced motion: no movement, no smooth scroll. Components using Motion
+   also read prefers-reduced-motion and fall back to a fade. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(.page-enter) {
+    animation-name: vt-fade-in;
+  }
+  ::view-transition-group(nav-underline) {
+    animation-duration: 0s;
+  }
+  .menu-sheet,
+  .menu-sheet[open] {
+    translate: 0 0;
+  }
+  .wa-float {
+    animation: none;
+  }
+  .reveal:not([data-shown]) {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

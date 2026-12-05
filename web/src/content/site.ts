@@ -1,0 +1,35 @@
+/*
+ * Site-wide facts. Every value here comes from the live site (website/) or the
+ * approved design brief. Do not add facts the client has not confirmed.
+ */
+export const site = {
+  name: "Brain Yoga Classes",
+  url: "https://brainyogaclassroom.in",
+  locale: "en_IN",
+  founder: "Sumaan Rastogi",
+  phoneDisplay: "+91 98184 23645",
+  phoneHref: "tel:+919818423645",
+  whatsappHref: "https://wa.me/919818423645",
+  email: "brainyogaclassroom@gmail.com",
+  address: {
+    streetAddress:
+      "3BA 610, 6th Floor, Tower 3, River Heights Society, River Heights Rd, Sehani Khurd, Raj Nagar Extension",
+    addressLocality: "Ghaziabad",
+    addressRegion: "Uttar Pradesh",
+    postalCode: "201003",
+    addressCountry: "IN",
+  },
+  mapsHref: "https://maps.app.goo.gl/bH7ZdZABk1bosk6B9",
+  brochureHref: "/Brochure.pdf",
+  socials: [
+    { name: "Instagram", href: "https://www.instagram.com/the.brainyoga" },
+    { name: "Facebook", href: "https://www.facebook.com/share/1BLQqWdBDm/" },
+    { name: "LinkedIn", href: "https://www.linkedin.com/company/brain-yoga-classroom/" },
+  ],
+  blurb:
+    "Brain Yoga Classes is a customized open learning space designed for every child and adult to strengthen thinking, academic foundations, and confidence.",
+  defaultTitle:
+    "Brain Yoga Classes | Abacus, Vedic Maths & Skill Classes for Kids in Raj Nagar Extension, Ghaziabad",
+  defaultDescription:
+    "Nurture your child's potential with Brain Yoga Classes in Ghaziabad. From Abacus and Vedic Maths to Spoken English and creative learning, we help children grow into confident and capable learners.",
+} as const;
