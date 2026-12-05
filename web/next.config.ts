@@ -53,6 +53,11 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   reactStrictMode: true,
 
+  // BotID's browser side only runs in builds made on Vercel (see src/instrumentation-client.ts).
+  env: {
+    NEXT_PUBLIC_BOTID: process.env.VERCEL === "1" ? "1" : "0",
+  },
+
   // Local images only: no remotePatterns/domains, and SVG through next/image stays off.
   images: {
     formats: ["image/avif", "image/webp"],

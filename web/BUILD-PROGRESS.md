@@ -35,7 +35,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] 2. Shared UI and section components (see below)
 - [x] 3. Homepage + first-load animation (see below)
 - [x] 4. Programs, class template + 10 class pages, Daycare (see below)
-- [ ] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops
+- [x] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops (see below)
 - [ ] 6. About, Blogs + 4 MDX articles, 404
 - [ ] 7. SEO, analytics + consent card, `/privacy`, Lighthouse
 - [ ] 8. Security pass, `SECURITY.md` final, live-site headers PR (§8)
@@ -80,6 +80,36 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] Class photos (9) and the daycare photo imported with `scripts/import-images.mjs` (metadata stripped).
 - [x] Verified at 1440, 390 and 360 px: no horizontal scroll on all 12 pages, one `<h1>` each, form error and sent states
       (mocked), finder states, no CSP errors or failed requests.
+
+## Phase 5 — enquiry API, Admissions, Contact, FAQs, Gallery, Workshops
+
+- [x] `POST /api/enquiry` (Node runtime, never cached). Checks, in order: origin allow-list (403) → JSON content type (400)
+      → body ≤ 8 KB, read with a capped stream (413) → valid UTF-8 (400) → BotID (403; 502 if BotID itself fails) → zod
+      (one discriminated union for `demo`, `class-demo` × 11 programs, `admission`, `workshop-notify`; unknown fields
+      rejected; 400) → honeypot / sent in under 3 s (answers 200 but forwards nothing) → FormSubmit endpoint check (502)
+      → forward to FormSubmit (8 s timeout, no redirects; 502 on error or timeout). Logs one JSON line per request with
+      form, outcome and time only, no personal data. `GET /api/health` returns `{ok:true}`.
+- [x] `scripts/test-enquiry-api.mjs`: 29 cases against a mock FormSubmit (valid forms, every rejection above, honeypot,
+      too fast, upstream error and timeout) plus the BotID "bot" run. All pass on the final build.
+- [x] `/contact`: hero, `#book-demo` form (light tone; Required/Optional tags; "Not sure yet – help me choose"), call /
+      WhatsApp / email cards, socials, "Visit us" with address and a Google Map that loads only when scrolled near
+      (sandboxed iframe; the drawn map stays underneath if it fails, "The map couldn’t load." after 12 s).
+- [x] `/admissions`: hero + step card, `#apply` with "Apply for admission" (4 steps: Your child / Goals / Your details /
+      Demo; progress dots, step check before Continue, Enter = Continue, under-4 → "See daycare") or "Just book a free
+      demo" (3 fields), help aside, FAQs, visit section. Sent and failed states for both.
+- [x] `/faqs`: search across all 30 answers (result count announced, tags show who each answer is for, "hmm, nothing yet"
+      with WhatsApp + Clear search), tabs For students / parents / teachers (arrow keys), sticky "Still have a question?"
+      and "Want to teach at Brain Yoga?" aside, closing demo panel.
+- [x] `/gallery`: All / Photos / Videos tabs with counts, masonry 3 / 2 / 1 columns, lazy thumbnails on soft colour blocks,
+      "Photo couldn’t load" fallback with caption kept, video badge, empty-filter state. Viewer is a native modal
+      `<dialog>`: "7 of 28", ← / →, swipe, Esc, focus returns to the photo last shown; videos only play when tapped.
+- [x] `/workshops`: "Be the first to know!" email form (`#notify`), three "coming soon" tickets with "Remind me about this
+      one" (picks are sent with the email), "What to expect", "Can’t wait for the workshops?" panel.
+- [x] Media: 18 gallery photos + 5 video posters imported (no metadata found); 5 videos checked with
+      `scripts/strip-video-metadata.mjs` (no location, camera or date tags; see SECURITY.md).
+- [x] Verified at 1440, 390 and 360 px: no horizontal scroll, one `<h1>` on all five pages; every form's error, sent and
+      failed states against the mock; FAQ search / tabs; gallery viewer (keys, swipe, focus, broken photo, Videos filter);
+      all 33 gallery files load; no CSP errors. Console 404s are only links to `/about` and `/blogs` (Phase 6).
 
 ## Notes / decisions
 
@@ -132,6 +162,26 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
   - **npx slip:** during this phase `npx prettier` fetched prettier 3.10.1 from npm into the npx cache (outside
     `.npmrc`'s release-age gate) to format one generated file. Nothing was added to the project or run in the app.
     From now on only tools in `package.json` are used.
+- **Phase 5 decisions:**
+  - BotID runs only in builds made on Vercel (`NEXT_PUBLIC_BOTID` is set from `VERCEL` at build time). Off Vercel the
+    server check uses BotID's development mode (`BOTID_DEV_BYPASS`, default "HUMAN"). If BotID errors, the request fails
+    closed with 502 and the visitor sees the "didn’t send" state with WhatsApp.
+  - `http://localhost:3000` is an allowed origin only when not running on Vercel.
+  - The "too fast" trap only counts 0–3 s. A negative time (the visitor’s clock runs ahead of the server’s) is accepted,
+    so real parents aren’t silently dropped.
+  - Admissions "Just book a free demo" sends `form: "demo"`, the same as Contact.
+  - The admission email address is required, as on the live form.
+  - Workshop "Remind me" picks travel with the email (`Workshops` field; "Any" if none picked).
+  - Titles use the design’s wording with the locality (e.g. "Admissions | Brain Yoga Classes, Raj Nagar Extension");
+    meta descriptions are the live ones.
+  - The map pin searches the River Heights address. Its iframe only loads when the visitor scrolls near it.
+  - On phones the Admissions help aside moves below the form.
+  - No "you already sent this" / "already on the list" messages: that would need storing visitors’ details (DPDP), so
+    nothing is stored.
+  - Gallery filter changes fade and rise the grid (CSS) instead of animating every tile’s position.
+  - The gallery videos keep their C2PA "Content Credentials" box (a signed provenance label, no personal data).
+  - The Google Maps embed shares the visitor’s IP address with Google when it loads. Mention it in `/privacy` (Phase 7).
+  - Empty admission age shows "Enter an age between 4 and 18." (not the under-4 message).
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
@@ -148,3 +198,11 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
    adults be able to book these demos, and should the label change for them?
 8. Batch timings on all 10 class pages show `[TIMINGS TO CONFIRM]`. Please send the real timings for each class.
 9. The Abacus registration fee (₹750, one time) appears only on the Abacus page, as drawn. Do other classes have one?
+10. Centre hours on `/contact` show `[HOURS TO CONFIRM]`. What are the opening hours?
+11. Please confirm the map pin (River Heights Society, Raj Nagar Extension) is the right place.
+12. The 5 gallery videos carry a C2PA "Content Credentials" label saying they were provided through Claude. It holds no
+    personal data and was left in place, but the client may prefer re-exported originals without it.
+13. Workshop reminders: picks are emailed to the centre with the subscriber’s address. Is the client happy to send the
+    reminders by hand when workshops open?
+14. After the first Vercel preview deploy, check that BotID loads with no CSP errors and that the Firewall rate-limit
+    rule is in place (see SECURITY.md). I won’t add Firewall rules without your OK.

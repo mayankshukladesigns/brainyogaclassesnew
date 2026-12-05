@@ -104,6 +104,48 @@ export function LinkedInIcon(props: IconProps) {
   );
 }
 
+export function MailIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M4 7l8 6 8-6" />
+    </Svg>
+  );
+}
+
+export function SearchIcon(props: IconProps) {
+  return (
+    <Svg strokeWidth={2.4} {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </Svg>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <Svg stroke="none" fill="currentColor" {...props}>
+      <path d="M8 5v14l11-7z" />
+    </Svg>
+  );
+}
+
+export function ChevronLeft(props: IconProps) {
+  return (
+    <Svg strokeWidth={2.6} {...props}>
+      <path d="M15 5l-7 7 7 7" />
+    </Svg>
+  );
+}
+
+export function ChevronRight(props: IconProps) {
+  return (
+    <Svg strokeWidth={2.6} {...props}>
+      <path d="M9 5l7 7-7 7" />
+    </Svg>
+  );
+}
+
 export const socialIcons = {
   Instagram: InstagramIcon,
   Facebook: FacebookIcon,

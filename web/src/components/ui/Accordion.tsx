@@ -11,7 +11,12 @@ import { useId, useState, type ReactNode } from "react";
  * FAQPage JSON-LD read it); closed answers are collapsed and `inert`, so they
  * are skipped by keyboard and screen readers.
  */
-export type AccordionItem = { q: string; a: ReactNode };
+export type AccordionItem = {
+  q: string;
+  a: ReactNode;
+  /** Small chip before the question (FAQ search results: "Students", "Parents"…). */
+  tag?: string;
+};
 
 type AccordionProps = {
   items: readonly AccordionItem[];
@@ -19,22 +24,33 @@ type AccordionProps = {
   defaultOpen?: number;
   /** Heading level of each question (the design uses h3 under a section h2). */
   headingLevel?: 2 | 3 | 4;
+  /** "rule": plum line on top (default). "card": no outer lines, for lists inside a white card. */
+  variant?: "rule" | "card";
   className?: string;
 };
 
-export function Accordion({ items, defaultOpen = 0, headingLevel = 3, className = "" }: AccordionProps) {
+export function Accordion({
+  items,
+  defaultOpen = 0,
+  headingLevel = 3,
+  variant = "rule",
+  className = "",
+}: AccordionProps) {
   const [open, setOpen] = useState(defaultOpen);
   const baseId = useId();
   const Heading = `h${headingLevel}` as const;
 
   return (
-    <div className={`border-t-2 border-ink ${className}`}>
+    <div className={`${variant === "rule" ? "border-t-2 border-ink" : ""} ${className}`}>
       {items.map((item, i) => {
         const isOpen = open === i;
         const buttonId = `${baseId}-q${i}`;
         const panelId = `${baseId}-a${i}`;
         return (
-          <div key={item.q} className="border-b border-divider">
+          <div
+            key={item.q}
+            className={variant === "card" && i === items.length - 1 ? "" : "border-b border-divider"}
+          >
             <Heading className="m-0">
               <button
                 id={buttonId}
@@ -44,7 +60,14 @@ export function Accordion({ items, defaultOpen = 0, headingLevel = 3, className 
                 onClick={() => setOpen(isOpen ? -1 : i)}
                 className="flex w-full cursor-pointer items-center justify-between gap-5 border-0 bg-transparent py-[22px] text-left text-xl leading-snug font-semibold text-ink max-sm:text-lg"
               >
-                {item.q}
+                <span>
+                  {item.tag && (
+                    <span className="mr-2.5 inline-block rounded-pill bg-lavender-100 px-2.5 py-[3px] align-[3px] text-[13px] font-bold">
+                      {item.tag}
+                    </span>
+                  )}
+                  {item.q}
+                </span>
                 <span
                   aria-hidden="true"
                   className={`grid size-[34px] flex-none place-items-center rounded-pill text-2xl leading-none font-medium transition-[rotate,background-color] duration-200 ease-soft ${

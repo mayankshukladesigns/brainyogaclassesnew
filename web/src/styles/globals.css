@@ -285,6 +285,54 @@ html:has(.menu-sheet[open]) {
   overflow: hidden;
 }
 
+/* Gallery photo/video viewer: a native modal <dialog>, full screen, dark. Fades in. */
+.media-viewer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: rgba(30, 16, 50, 0.94);
+  color: var(--white);
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity 220ms var(--ease-out),
+    display 220ms allow-discrete,
+    overlay 220ms allow-discrete;
+}
+.media-viewer[open] {
+  opacity: 1;
+}
+@starting-style {
+  .media-viewer[open] {
+    opacity: 0;
+  }
+}
+.media-viewer::backdrop {
+  background: transparent;
+}
+html:has(.media-viewer[open]) {
+  overflow: hidden;
+}
+
+/* Gallery grid: fades and rises a little when the filter changes. */
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-in {
+    animation: gallery-in 320ms var(--ease-out) both;
+  }
+}
+@keyframes gallery-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
 /* WhatsApp button: pops in 2 s after load with one gentle bounce, once. */
 .wa-float {
   box-shadow: 0 14px 30px -12px rgba(46, 158, 107, 0.7);
@@ -497,6 +545,28 @@ html:has(.menu-sheet[open]) {
   }
   75% {
     translate: 2px 0;
+  }
+}
+
+/* Admission steps slide in from the side they come from (forward = from the right). */
+@media (prefers-reduced-motion: no-preference) {
+  .step-in-next {
+    animation: step-in-next 300ms var(--ease-out) both;
+  }
+  .step-in-back {
+    animation: step-in-back 300ms var(--ease-out) both;
+  }
+}
+@keyframes step-in-next {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes step-in-back {
+  from {
+    opacity: 0;
+    translate: -24px 0;
   }
 }
 

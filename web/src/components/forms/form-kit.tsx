@@ -24,6 +24,16 @@ export const fieldClass =
 
 export const labelClass = "grid content-start gap-1.5 text-[15px] font-semibold";
 
+/** Fields on white panels (Contact, Admissions): lavender outline, coral on focus, red when wrong. */
+export const fieldClassLight =
+  "w-full rounded-[16px] border-2 border-field-border bg-white px-4 py-3.5 text-[17px] text-ink outline-none " +
+  "focus:border-coral aria-invalid:border-error";
+
+export const labelClassLight = "grid content-start gap-1.5 text-[15.5px] font-semibold";
+
+/** Which panel a form sits on: plum ("dark") or white ("light"). */
+export type Tone = "dark" | "light";
+
 type Options<F extends string> = {
   /** Field names in the order they appear (summary order, first error to focus). */
   fieldOrder: readonly F[];
@@ -39,6 +49,8 @@ export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: O
   const formRef = useRef<HTMLFormElement>(null);
   const startedAt = useRef(0);
   const doneRef = useRef<HTMLHeadingElement>(null);
+  /** Multi-step forms: the fields re-checked on blur (the current step); null = all. */
+  const scope = useRef<readonly F[] | null>(null);
   const sending = status === "sending";
 
   useEffect(() => {
@@ -75,15 +87,38 @@ export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: O
     }
   }
 
+  function onlyIn(errs: Partial<Record<F, string>>, fields: readonly F[] | null) {
+    if (!fields) return errs;
+    const out: Partial<Record<F, string>> = {};
+    for (const k of fields) if (errs[k]) out[k] = errs[k];
+    return out;
+  }
+
   function revalidate() {
     if (!tried || !formRef.current) return;
-    setErrors(validate(formRef.current).errs);
+    setErrors(onlyIn(validate(formRef.current).errs, scope.current));
+  }
+
+  /**
+   * Multi-step forms: checks only these fields (the current step). Shows their
+   * errors, focuses the first one and returns false if any is wrong.
+   */
+  function checkFields(fields: readonly F[]): boolean {
+    if (!formRef.current) return false;
+    setTried(true);
+    scope.current = fields;
+    const stepErrs = onlyIn(validate(formRef.current).errs, fields);
+    setErrors(stepErrs);
+    if (Object.keys(stepErrs).length === 0) return true;
+    focusFirstError(stepErrs);
+    return false;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending || !formRef.current) return;
     setTried(true);
+    scope.current = null;
     const { ok, errs } = validate(formRef.current);
     setErrors(errs);
     if (!ok) {
@@ -109,7 +144,7 @@ export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: O
 
   const errorList = fieldOrder.filter((k) => errors[k]);
 
-  return { status, errors, errorList, sending, formRef, doneRef, onSubmit, revalidate };
+  return { status, errors, errorList, sending, formRef, doneRef, onSubmit, revalidate, checkFields };
 }
 
 /** Ids for a field's error message, so inputs can point at it with aria-describedby. */
@@ -125,17 +160,24 @@ export function ErrorSummary<F extends string>({
   list,
   errors,
   labels,
+  tone = "dark",
 }: {
   id: string;
   list: readonly F[];
   errors: Partial<Record<F, string>>;
   labels: Record<F, string>;
+  tone?: Tone;
 }) {
   if (list.length === 0) return null;
+  const light = tone === "light";
   return (
-    <div id={id} role="alert" className="rounded-[16px] bg-white/10 px-4 py-3 text-[15px] text-white">
+    <div
+      id={id}
+      role="alert"
+      className={`rounded-[16px] px-4 py-3 text-[15px] ${light ? "bg-error-bg text-ink" : "bg-white/10 text-white"}`}
+    >
       <strong className="block">Please fix {list.length === 1 ? "1 thing" : `${list.length} things`}</strong>
-      <ul className="m-0 mt-1 list-disc pl-5 text-on-dark">
+      <ul className={`m-0 mt-1 list-disc pl-5 ${light ? "text-text" : "text-on-dark"}`}>
         {list.map((k) => (
           <li key={k}>
             {labels[k]}: {errors[k]}
@@ -146,10 +188,10 @@ export function ErrorSummary<F extends string>({
   );
 }
 
-export function FieldError({ id, message }: { id: string; message?: string }) {
+export function FieldError({ id, message, tone = "dark" }: { id: string; message?: string; tone?: Tone }) {
   if (!message) return null;
   return (
-    <span id={id} className="text-sm font-medium text-peach">
+    <span id={id} className={`text-sm font-medium ${tone === "light" ? "text-error" : "text-peach"}`}>
       {message}
     </span>
   );
@@ -172,14 +214,17 @@ export function ConsentField({
   error,
   errId,
   onChange,
+  tone = "dark",
 }: {
   error?: string;
   errId: string;
   onChange: () => void;
+  tone?: Tone;
 }) {
+  const light = tone === "light";
   return (
     <div className="mt-1 grid gap-1.5">
-      <label className="flex items-start gap-3 text-[15px] leading-snug text-on-dark">
+      <label className={`flex items-start gap-3 text-[15px] leading-snug ${light ? "text-text" : "text-on-dark"}`}>
         <input
           name="consent"
           type="checkbox"
@@ -192,26 +237,44 @@ export function ConsentField({
         <span>
           I’m the parent or guardian. Brain Yoga Classes may contact me by phone, WhatsApp or email about this request.
           See our{" "}
-          <Link href="/privacy" className="font-semibold text-white underline underline-offset-2 hover:text-white">
+          <Link
+            href="/privacy"
+            className={`font-semibold underline underline-offset-2 ${light ? "text-ink" : "text-white hover:text-white"}`}
+          >
             privacy notice
           </Link>
           .
         </span>
       </label>
-      <FieldError id={errId} message={error} />
+      <FieldError id={errId} message={error} tone={tone} />
     </div>
   );
 }
 
 /** "Didn't send" / "Too many tries" box, with WhatsApp and call as a way out. */
-export function SendProblem({ status }: { status: Status }) {
+export function SendProblem({
+  status,
+  tone = "dark",
+  title = "Your request didn’t send",
+  text = "Check your internet connection and try again, or reach us directly.",
+  waLabel = "WhatsApp us",
+}: {
+  status: Status;
+  tone?: Tone;
+  title?: string;
+  text?: string;
+  waLabel?: string;
+}) {
   if (status !== "failed" && status !== "limited") return null;
   return (
-    <div role="alert" className="rounded-[16px] bg-white px-4 py-3.5 text-[15px] leading-normal text-ink">
+    <div
+      role="alert"
+      className={`rounded-[16px] px-4 py-3.5 text-[15px] leading-normal text-ink ${tone === "light" ? "bg-error-bg" : "bg-white"}`}
+    >
       {status === "failed" ? (
         <>
-          <strong className="block text-base">Your request didn’t send</strong>
-          Check your internet connection and try again, or reach us directly.
+          <strong className="block text-base">{title}</strong>
+          {text}
         </>
       ) : (
         <strong className="block text-base">Too many tries. Please wait a few minutes, or message us on WhatsApp.</strong>
@@ -221,7 +284,7 @@ export function SendProblem({ status }: { status: Status }) {
           href={site.whatsappHref}
           className="inline-flex min-h-(--tap) items-center gap-2 rounded-pill bg-whatsapp px-4 font-semibold text-white no-underline hover:text-white"
         >
-          <WhatsAppIcon size={18} /> WhatsApp us
+          <WhatsAppIcon size={18} /> {waLabel}
         </a>
         <a href={site.phoneHref} className="font-semibold">
           Or call {site.phoneDisplay}

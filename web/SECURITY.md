@@ -1,6 +1,6 @@
 # Security — Brain Yoga Classes website
 
-Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 3.** Sections marked _pending_ are filled in later phases.
+Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 5.** Sections marked _pending_ are filled in later phases.
 
 ## Versions (checked 5 Dec 2026)
 
@@ -12,6 +12,7 @@ Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Pha
 | react / react-dom | 19.3.1 | |
 | motion | 14.14.0 | 15.x blocked by the release-age gate |
 | zod | 4.6.7 | form validation, shared by browser and `/api/enquiry` |
+| botid | 1.5.14 | Vercel BotID on `POST /api/enquiry`; published 30 Nov 2026 (past the gate), no dependencies |
 | `npm audit` | 0 vulnerabilities | 5 Dec 2026 |
 
 ## Headers (`next.config.ts`, every route)
@@ -89,9 +90,66 @@ Runtime dependencies (one line each, kept few):
 - `next`: framework.
 - `react`, `react-dom`: UI library required by Next.
 - `zod`: one schema file for form rules, used by the browser for messages and by `/api/enquiry` to re-check every request (SECURITY-PROMPT §3.4). Class and daycare forms send a `Program` key that must be one of the 11 allow-listed programs (`programKey`); each has its own strict schema with its own age range (`classDemoSchemaFor`), and unknown fields are rejected.
+- `botid`: Vercel’s invisible bot check for the one write endpoint, `/api/enquiry` (SECURITY-PROMPT §3.3).
 - `motion`: height/layout animations the brief asks for (accordion, later the first-load sequence); loaded as `LazyMotion` + `domAnimation`, honours reduced motion.
+
+## Form pipeline (§3)
+
+Every form posts JSON to `POST /api/enquiry` (`src/app/api/enquiry/route.ts`). Nothing in the browser talks to FormSubmit.
+
+| Order | Check | Fails with |
+|---|---|---|
+| 1 | `Origin` is brainyogaclassroom.in, www, `https://$VERCEL_URL`, `https://$VERCEL_BRANCH_URL` (and `http://localhost:3000` only off Vercel) | 403 |
+| 2 | `Content-Type: application/json` | 400 |
+| 3 | Body ≤ 8 KB (`Content-Length` and a capped stream read) | 413 |
+| 4 | Body is valid UTF-8 | 400 |
+| 5 | BotID `checkBotId()` says human | 403 (502 if BotID throws: fail closed) |
+| 6 | JSON parses and matches the zod union (strict; free text has no `<`, `>` or control characters) | 400 |
+| 7 | Honeypot empty and form open ≥ 3 s | 200 `{ok:true}`, **not forwarded** |
+| 8 | `FORMSUBMIT_ENDPOINT` matches `^https://formsubmit\.co/ajax/[A-Za-z0-9]+$` | 502 |
+| 9 | FormSubmit answers `success` within 8 s (no redirects followed) | 502 |
+
+- The email to the centre is built on the server (`src/lib/enquiry-mail.ts`, `server-only`): fixed `_template`, `_captcha`,
+  `_subject`; `_replyto` only from a validated email; honeypot and timing never forwarded.
+- Logs: one line per request, `{"event":"enquiry","form":…,"outcome":…,"ms":…}`. No names, numbers or emails (checked by
+  grepping the server log after the test run).
+- `FORMSUBMIT_ENDPOINT` is a Vercel environment variable (Production + Preview), never in the repo. Use the FormSubmit
+  random-string endpoint, not the email address.
+- **BotID:** client `initBotId` in `src/instrumentation-client.ts`, only in builds made on Vercel. Locally the server check
+  runs in development mode; `BOTID_DEV_BYPASS=BAD-BOT` simulates a bot (used by `test-enquiry-api.mjs --bot`). On Vercel
+  the challenge is served from the site’s own origin (no `withBotId` wrapper needed, CSP `'self'` covers it). **Check on
+  the first preview deploy that the console shows no CSP errors.**
+
+### Rate limit (Vercel Firewall, needs Mayank’s OK before adding)
+
+Custom rule: `POST` to `/api/enquiry`, 5 requests per 10 minutes per IP, action Deny (429). The forms already show a
+"too many tries" message for 429. Dashboard: Project → Firewall → Configure → New Rule → "Request Path equals
+/api/enquiry" and "Method equals POST" → Rate Limit, fixed window 10 min, 5 requests, key IP → Deny.
+The `vercel firewall` CLI can add the same rule; its exact flags were not checked here, so confirm with
+`vercel firewall --help` before scripting it.
+
+### Test results (§7), 5 Dec 2026, Next 16.4.6 production build
+
+`node scripts/test-enquiry-api.mjs`: all 29 cases pass. Valid: homepage demo, contact demo, class demo (Hindi name),
+admission, workshop notify. Rejected: missing field, invalid mobile, age outside the program’s range, unknown program,
+unknown key, `_subject` from the user, consent false, unknown form, unknown workshop, `<script>` in a name, attribute
+injection in school, header injection in name and in email, not JSON, wrong content type, wrong Origin, no Origin, body
+over 8 KB, GET. Also: `GET /api/health`, honeypot filled and sent under 3 s (200, not forwarded), FormSubmit error and
+timeout (502). `--bot` run with `BOTID_DEV_BYPASS=BAD-BOT`: "BotID says bot" → 403.
+
+## Media metadata (§4)
+
+- Photos: `scripts/import-images.mjs` strips EXIF/XMP from WebP; `--check public/images` finds none.
+- Videos: `scripts/strip-video-metadata.mjs` removes location, camera, date and XMP tags from MP4 `udta`/`meta` boxes and
+  zeroes creation times without re-encoding. `--check public` → "no metadata in 5 video(s)". The 5 gallery videos had
+  only an encoder name ("Lavf"), so they are byte-identical to the live files.
+- Each video also has a top-level C2PA "Content Credentials" box (signed provenance label; no location, camera or personal
+  data). It was kept: removing it is not a privacy need and would break its signature.
+- The Google Maps embed on `/contact` loads only near the map, sandboxed (`allow-scripts allow-same-origin allow-popups
+  allow-popups-to-escape-sandbox`); `frame-src` allows only `https://www.google.com`. It shares the visitor’s IP with
+  Google; `/privacy` must say so (Phase 7).
 
 ## Pending
 
-Form pipeline (§3) · privacy & consent (§4) · secret scan of client bundle (§5) · Dependabot + CI (§6) · test results (§7) ·
-rate-limit rule + `vercel firewall` command · incident plan · owner checklist · `security.txt`.
+Privacy & consent card (§4, Phase 7) · secret scan of client bundle (§5) · Dependabot + CI (§6) · incident plan ·
+owner checklist · `security.txt`.
