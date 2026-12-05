@@ -3,21 +3,18 @@ import { FaqExplorer } from "@/components/faqs/FaqExplorer";
 import { MailIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { PageTransition } from "@/components/layout/PageTransition";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
-import { faqsMeta } from "@/content/faqs";
+import { allFaqs, faqsMeta } from "@/content/faqs";
 import { site } from "@/content/site";
+import { faqLd, pageMetadata } from "@/lib/seo";
 
 /*
  * /faqs (Faqs.dc.html, FaqsStates.dc.html): search, three tabs, a sidebar to
  * talk to us or apply to teach, and a closing "free demo" panel.
  */
-export const metadata: Metadata = {
-  title: { absolute: faqsMeta.title },
-  description: faqsMeta.description,
-  alternates: { canonical: "/faqs" },
-  openGraph: { title: faqsMeta.title, description: faqsMeta.description, url: "/faqs" },
-};
+export const metadata: Metadata = pageMetadata({ title: faqsMeta.title, description: faqsMeta.description, path: "/faqs" });
 
 const underlined = "border-b-2 border-coral pb-0.5 no-underline";
 
@@ -86,6 +83,7 @@ export default function FaqsPage() {
         </div>
       </div>
       <FaqExplorer heroIntro={heroIntro} aside={aside} />
+      <JsonLd data={faqLd(allFaqs)} />
 
       <section className="px-(--gutter) pt-24 pb-[104px] max-md:py-20">
         <div className="mx-auto grid max-w-site grid-cols-[1.2fr_1fr] items-center gap-10 rounded-[36px] border-3 border-ink px-[52px] py-12 max-md:grid-cols-1 max-md:p-8 max-sm:rounded-md max-sm:p-6">

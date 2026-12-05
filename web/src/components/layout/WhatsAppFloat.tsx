@@ -5,7 +5,7 @@ import { site } from "@/content/site";
  * Floating WhatsApp button (every page). Pops in 2 s after load with one gentle
  * bounce and never repeats: it lives in the root layout, so it doesn't remount on
  * navigation. Animation is CSS (.wa-float in globals.css), no JavaScript.
- * The whatsapp_click analytics event is wired in Phase 7.
+ * Taps are counted as `whatsapp_click` by the delegated listener in Analytics.tsx.
  */
 export function WhatsAppFloat() {
   return (

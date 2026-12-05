@@ -12,17 +12,13 @@ import { Stars } from "@/components/ui/Stars";
 import { aboutMeta, aboutReviews, beliefs, focusAreas, promises, whyCards } from "@/content/about";
 import { beadBg, beadRing, tintBg, type BeadColour } from "@/content/classes";
 import { photos } from "@/content/images";
+import { pageMetadata } from "@/lib/seo";
 
 /*
  * /about (About.dc.html, generators/about2.py): short copy and infographics;
  * the live page's full text sits in "Read our full story" (closed).
  */
-export const metadata: Metadata = {
-  title: { absolute: aboutMeta.title },
-  description: aboutMeta.description,
-  alternates: { canonical: "/about" },
-  openGraph: { title: aboutMeta.title, description: aboutMeta.description, url: "/about" },
-};
+export const metadata: Metadata = pageMetadata({ title: aboutMeta.title, description: aboutMeta.description, path: "/about" });
 
 const h2 =
   "m-0 text-[52px] leading-[1.05] font-extrabold tracking-[-1.5px] text-balance max-md:text-[40px] max-sm:text-[32px] max-sm:tracking-[-0.8px]";
@@ -75,7 +71,8 @@ export default function AboutPage() {
                   height={1293}
                   alt="The founder teaching young children with learning materials at Brain Yoga"
                   sizes="(max-width: 899px) 78vw, 420px"
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
                   className="block size-full object-cover"
                 />
               </div>

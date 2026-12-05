@@ -7,19 +7,16 @@ import { ProgramsExplorer } from "@/components/programs/ProgramsExplorer";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { Accordion } from "@/components/ui/Accordion";
 import { PillButton } from "@/components/ui/PillButton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { programFaqs, programsMeta } from "@/content/programs";
 import { site } from "@/content/site";
+import { faqLd, pageMetadata } from "@/lib/seo";
 
 /*
  * /programs (Programs.dc.html): all 10 classes grouped in three, with the age
  * finder. NO PRICES here — they appear only on the 10 class pages.
  */
-export const metadata: Metadata = {
-  title: { absolute: programsMeta.title },
-  description: programsMeta.description,
-  alternates: { canonical: "/programs" },
-  openGraph: { title: programsMeta.title, description: programsMeta.description, url: "/programs" },
-};
+export const metadata: Metadata = pageMetadata({ title: programsMeta.title, description: programsMeta.description, path: "/programs" });
 
 export default function ProgramsPage() {
   return (
@@ -106,6 +103,7 @@ export default function ProgramsPage() {
             </p>
           </div>
           <Accordion items={programFaqs} />
+          <JsonLd data={faqLd(programFaqs)} />
         </div>
       </section>
     </PageTransition>

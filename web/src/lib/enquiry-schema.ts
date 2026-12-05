@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// No JIT: zod otherwise probes `new Function("")` on first parse, which the CSP
+// (no 'unsafe-eval') blocks and reports as a violation. Validation is the same.
+z.config({ jitless: true });
+
 /*
  * Form rules shared by the browser and the server (SECURITY-PROMPT §3.4).
  * The browser uses them for friendly field messages; /api/enquiry re-checks

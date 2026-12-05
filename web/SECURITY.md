@@ -1,6 +1,6 @@
 # Security — Brain Yoga Classes website
 
-Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 6.** Sections marked _pending_ are filled in later phases.
+Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 7.** Sections marked _pending_ are filled in later phases.
 
 ## Versions (checked 5 Dec 2026)
 
@@ -65,10 +65,16 @@ Tested 5 Dec 2026 on Next 16.4.6 with `experimental.sri` (sha256), `next build &
   would force dynamic rendering (SECURITY-PROMPT §2: don't).
 - So, per SECURITY-PROMPT §2.3: `'unsafe-inline'` in `script-src` only; everything else stays strict.
   After the change: 0 CSP violations, page hydrates.
-- Mitigations still in place: no `dangerouslySetInnerHTML` (ESLint `react/no-danger` = error, one JSON-LD helper excepted),
-  no user HTML, no third-party scripts except GA after consent, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`.
-- **Our own inline script:** one ~200-byte script in `<head>` (root layout) that reads `sessionStorage` and adds a class to
-  `<html>` for the once-per-session homepage intro. No user input, no network, no `dangerouslySetInnerHTML` (React 19 `<script>` children).
+- Mitigations still in place: no `dangerouslySetInnerHTML` anywhere (ESLint `react/no-danger` = error; JSON-LD is a
+  text child, see below), no user HTML, no third-party scripts except GA after consent, `object-src 'none'`,
+  `base-uri 'self'`, `frame-ancestors 'none'`.
+- **Our own inline script:** one ~300-byte script in `<head>` (root layout) that only adds classes to `<html>`: the
+  once-per-session homepage intro (`sessionStorage`) and, when analytics is set up, `consent-ask` if no consent choice is
+  stored (`localStorage`). No user input, no network, no `dangerouslySetInnerHTML` (React 19 `<script>` children).
+- **No `unsafe-eval`, and nothing asks for it.** zod 4 probes `new Function("")` on first parse to decide whether to
+  JIT-compile; the CSP blocked it and Chrome logged a violation on every page with a form. Fixed with
+  `z.config({ jitless: true })` in `enquiry-schema.ts` (same validation, no probe). Re-checked: 0 violations on all 26
+  pages, before and after allowing analytics (Phase 7, headless Chrome + DevTools issues).
 - **Re-test after every Next.js upgrade**; drop `'unsafe-inline'` if Next starts hashing its inline scripts.
 
 ## Framework settings
@@ -168,7 +174,41 @@ error or stack details.
 - Blog and flower drawings (`design-handoff/assets/illustrations/*.svg`) are inlined as React components; their C2PA
   `<metadata>` block was dropped in the conversion.
 
+## Analytics and consent (§2.5, §4)
+
+- GA4 is loaded by `src/components/analytics/Analytics.tsx` (client) with `next/script` `src` only after the visitor taps
+  "Allow analytics". `dataLayer`/`gtag` are set up in bundled code (`src/lib/analytics.ts`); no inline GA snippet and no
+  `@next/third-parties`.
+- Consent Mode v2: `analytics_storage` default denied, then granted on "Allow"; `ad_storage`, `ad_user_data`,
+  `ad_personalization` always denied; `allow_google_signals` and `allow_ad_personalization_signals` false. Verified on a
+  GA hit: `gcs=G101`, `npa=1`.
+- The choice is kept in `localStorage` (`by-analytics-consent`), not a cookie. "No thanks" after allowing sets
+  `ga-disable-<ID>`, sends a consent update and deletes the `_ga*` cookies; after reload nothing from Google loads.
+- Events: `generate_lead` (only after a successful send), `whatsapp_click`, `call_click`. Parameters are allow-listed in
+  `trackEvent()`: `page_path`, `form_type`, `program` (an allow-listed value). Never names, numbers, ages, schools or free
+  text. Verified in `dataLayer`.
+- No measurement ID (`NEXT_PUBLIC_GA_ID` unset or not `G-…`) = no analytics code paths: no card, no "Cookie choices" link.
+- The card is not a modal, never covers the WhatsApp button (on phones it sits above it) and hides while it would cover a
+  form's submit button.
+
+## JSON-LD
+
+`src/components/seo/JsonLd.tsx` renders `<script type="application/ld+json">` with the JSON as a text child, every `<`
+written as `\u003c` so no string can close the tag. Data comes only from repo content. Checked: every block on all 25
+pages parses as JSON, and none contains a price.
+
+## Privacy notice
+
+`/privacy` (MDX, `src/content/privacy.mdx`) is a **draft for the client and their lawyer**. It names Vercel (hosting,
+BotID), FormSubmit → the centre's Gmail, Google Maps (IP on load) and Google Analytics (only with consent). Placeholders:
+`[RETENTION PERIOD TO CONFIRM]`, `[ANALYTICS RETENTION TO CONFIRM]`.
+
+## Audit tools (not in the project)
+
+Lighthouse 13.6.0 was installed in a scratch folder outside the repo with a copy of `web/.npmrc` (release-age gate, no
+install scripts; 118 packages, `npm audit` 0), only to audit the local build. Nothing was added to `package.json` and no
+npx was used.
+
 ## Pending
 
-Privacy & consent card (§4, Phase 7) · secret scan of client bundle (§5) · Dependabot + CI (§6) · incident plan ·
-owner checklist · `security.txt`.
+Secret scan of client bundle (§5) · Dependabot + CI (§6) · incident plan · owner checklist · `security.txt`.

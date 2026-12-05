@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbLd } from "@/lib/seo";
 
 /*
  * Breadcrumbs from the design (blocks.py crumbs): muted links, "/" separators,
- * the current page in plum. The BreadcrumbList JSON-LD is added with the SEO
- * helpers in Phase 7, from the same `items`.
+ * the current page in plum. Also writes the matching BreadcrumbList JSON-LD
+ * from the same `items`.
  */
 export type Crumb = { label: string; href?: string };
 
@@ -30,6 +32,7 @@ export function Breadcrumbs({ items, className = "mb-9" }: { items: readonly Cru
           </li>
         ))}
       </ol>
+      <JsonLd data={breadcrumbLd(items)} />
     </nav>
   );
 }

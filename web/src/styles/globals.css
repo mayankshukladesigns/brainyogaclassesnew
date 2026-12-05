@@ -49,8 +49,8 @@
   --field-border: #e3daf3;
 
   /* Status */
-  --red-ink: #d2552e;
-  --whatsapp: #2e9e6b;
+  --red-ink: #b54421; /* design #D2552E, darkened to pass 4.5:1 on every tint (Phase 7 Lighthouse) */
+  --whatsapp: #238155; /* design #2E9E6B, darkened so white labels pass 4.5:1 (Phase 7 Lighthouse) */
   --error: #b3261e;
   --error-bg: #fdecea;
   --placeholder-flag: #b2451f;
@@ -631,6 +631,14 @@ html:has(.media-viewer[open]) {
   ::view-transition-new(.blog-morph) {
     animation: none;
   }
+}
+
+/* Analytics consent card (Analytics.tsx): in the HTML, shown only while a choice is needed. */
+.consent-card {
+  display: none;
+}
+html.consent-ask .consent-card {
+  display: block;
 }
 
 @keyframes vt-fade-out {

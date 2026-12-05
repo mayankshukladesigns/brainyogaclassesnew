@@ -8,8 +8,10 @@ import { SectionHeading } from "@/components/sections/SectionHeading";
 import { TicketStrip } from "@/components/sections/TicketStrip";
 import { Accordion } from "@/components/ui/Accordion";
 import { GhostButton } from "@/components/ui/GhostButton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { photos } from "@/content/images";
 import { site } from "@/content/site";
+import { faqLd, pageMetadata } from "@/lib/seo";
 
 /*
  * /admissions (Admissions.dc.html, AdmissionsStates.dc.html). The form is at
@@ -19,12 +21,7 @@ const title = "Admissions | Brain Yoga Classes, Raj Nagar Extension";
 const description =
   "Open the door to better learning and brighter opportunities. Enrol your child in Brain Yoga Classes and help them build skills that support success in school and beyond.";
 
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  alternates: { canonical: "/admissions" },
-  openGraph: { title, description, url: "/admissions" },
-};
+export const metadata: Metadata = pageMetadata({ title: title, description: description, path: "/admissions" });
 
 const journey = [
   { title: "Fill in the form", text: "Tell us about your child. It takes about 3 minutes.", bg: "bg-coral" },
@@ -211,6 +208,7 @@ export default function AdmissionsPage() {
             </p>
           </div>
           <Accordion items={faqs} />
+          <JsonLd data={faqLd(faqs)} />
         </div>
       </section>
 

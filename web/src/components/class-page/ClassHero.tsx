@@ -61,6 +61,7 @@ export function ClassHero({ page }: { page: ClassPage }) {
                 alt={page.photo.alt}
                 sizes="(max-width: 899px) 90vw, 420px"
                 loading="eager"
+                fetchPriority="high"
                 className="size-full object-cover"
                 style={{ objectPosition: page.position }}
               />

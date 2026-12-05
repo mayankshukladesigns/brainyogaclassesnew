@@ -26,7 +26,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] Logo → `public/images/logo.webp` (35 KB, metadata stripped); `Brochure.pdf` kept at its live URL
 - [x] Verified in Chromium (`next start`): 1440, 1024, 390, 360 px — no horizontal scroll, no CSP violations,
       client-side navigation runs a view transition and moves the active link, menu keyboard behaviour correct
-- [ ] "Cookie choices" footer link (Phase 7, with the consent card)
+- [x] "Cookie choices" footer link (Phase 7, with the consent card; shown only when GA is set up)
 - [ ] `.github/workflows/ci.yml`, `.github/dependabot.yml` (repo root — waiting for the new repo's layout)
 - [ ] Copy remaining images / illustrations into `public/` + metadata strip script
 
@@ -37,7 +37,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] 4. Programs, class template + 10 class pages, Daycare (see below)
 - [x] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops (see below)
 - [x] 6. About, Blogs + 4 MDX articles, 404 (see below)
-- [ ] 7. SEO, analytics + consent card, `/privacy`, Lighthouse
+- [x] 7. SEO, analytics + consent card, `/privacy`, Lighthouse (see below)
 - [ ] 8. Security pass, `SECURITY.md` final, live-site headers PR (§8)
 
 ## Phase 2 — shared components
@@ -131,6 +131,40 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
       lands on its heading; full story opens/closes; About demo form sends against the mock; titles, canonicals and
       descriptions checked; only console 404 is the 404 page itself.
 
+## Phase 7 — SEO, analytics + consent, /privacy, Lighthouse
+
+- [x] `src/lib/seo.ts`: `pageMetadata()` gives every page its title, live description, canonical, Open Graph (`en_IN`, site
+      name, the live share image `/images/og-image.jpg` 1200 × 630) and a Twitter large card. All pages use it.
+- [x] JSON-LD (`JsonLd` component, no `dangerouslySetInnerHTML`): `EducationalOrganization` + `LocalBusiness` on every page
+      (name, address, phone, email, geo and map from the live site, founder, socials; no opening hours); `BreadcrumbList`
+      from the same items as the visible breadcrumbs; `FAQPage` wherever FAQs show (home, programs, 10 class pages,
+      daycare, admissions, FAQs); `Course` on class pages (no price); `Article` on the 4 posts (no dates, question 16).
+- [x] `sitemap.ts` (the 24 live URLs + `/privacy`) and `robots.ts` (allow all, disallow `/api/`, sitemap link).
+- [x] GA4 + consent card (`Analytics.tsx`, `lib/analytics.ts`): loads only after "Allow analytics", Consent Mode v2, ads
+      always denied, choice in `localStorage`, "Cookie choices" in the footer reopens it. Events `generate_lead` (form sent),
+      `whatsapp_click`, `call_click` with only page path / form type / program. Set `NEXT_PUBLIC_GA_ID` in Vercel.
+- [x] `/privacy` in the article layout (MDX + "On this page" list). **Draft for the client and their lawyer** (question 17).
+- [x] Lighthouse 13.6 (mobile, simulated throttling) on the local production build, consent card showing (first visit):
+
+      | Page | Perf | A11y | Best pr. | SEO |
+      |---|---|---|---|---|
+      | Home, Programs, Abacus, Contact (the four the brief names) | 100 | 100 | 100 | 100 |
+      | Vedic, Hindi, Public speaking, Spoken English, Art, Personality, Admissions, Blogs + 4 articles, Workshops, FAQs, Privacy | 99–100 | 100 | 100 | 100 |
+      | About, Handwriting, Tuition, Calligraphy, Daycare, Gallery | 83–88 | 100 | 100 | 100 |
+
+      The last six are the pages whose largest element is a photo. Their photos are small (21–29 KB) and marked
+      high priority, but Lighthouse's simulated slow-4G model counts all ~230 KB of JavaScript requested before the photo
+      paints. With real throttling (`throttlingMethod: devtools`) the same pages score 92–96 with LCP 2.2–2.4 s.
+      Possible next steps: load zod only when a form is first used (−35 KB on form pages), and a tiny Mukta subset
+      for the हिंदी switch (−60 KB on every page). Check again with PageSpeed Insights on the first Vercel preview.
+- [x] Fixes from the audit: zod's `new Function` probe (CSP violation) → `jitless`; Kalam Devanagari no longer preloaded
+      (−100 KB on every page); hero photos `fetchPriority="high"`; consent card moved into the static HTML (it was becoming
+      the late LCP on Contact); FAQ questions got an h2 above them; two colours darkened for contrast (below).
+- [x] Verified: build, lint, typecheck clean; all 25 sitemap URLs 200 with one `<h1>`, correct canonical / OG / Twitter
+      tags, JSON-LD parses; 404 = status 404 + noindex; 0 CSP violations and 0 console errors on all 26 pages before and
+      after allowing analytics; consent flows (allow, refuse, withdraw, reopen, returning visitor, no flash), events in
+      `dataLayer`, card never covers WhatsApp or a submit button (390 / 360 px); API suite 29/29.
+
 ## Notes / decisions
 
 - **Next.js 16.4.6, not 16.5.0 (for now).** 16.5.0 was published 2 Dec 2026, inside the 3-day `min-release-age` gate,
@@ -220,6 +254,17 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
   - The hero quote is a `<figure>` with `<figcaption>` (a `<footer>` inside it showed up as a second page footer landmark).
   - About stats (1:5, 25+, 500+, 10+) are the figures on the live homepage.
   - The full live About text is kept inside "Read our full story", including the "Why choose us?" reasons (see question 15).
+- **Phase 7 decisions:**
+  - Two design colours changed for WCAG AA text contrast: `--red-ink` #D2552E → #B54421 (Kalam notes at 21px were 4.13:1
+    on white and ~3.4:1 on tints; now ≥ 4.5:1 on every tint) and `--whatsapp` #2E9E6B → #238155 (white button labels were
+    3.38:1, now 4.84:1). Drawings keep their original colours. Mayank may prefer other shades.
+  - The consent card wasn't drawn. Built in the site's style: white card, 3px plum outline, two identical plum buttons
+    ("Allow analytics" / "No thanks"), bottom-left; on phones it sits above the WhatsApp button. Mayank may want to restyle.
+  - The homepage canonical is written `https://brainyogaclassroom.in` (Next drops the root slash); the live site has the
+    trailing slash. Same URL for search engines.
+  - `Course` JSON-LD uses the class page's opening paragraph as the description, because the meta descriptions mention
+    prices, which stay out of structured data until the client approves.
+  - No `lastModified` in the sitemap: there are no real change dates, and a made-up one is worse than none.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
@@ -248,3 +293,9 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     examples. Should that line stay on the new site?
 16. Blog publish dates: the live articles show none. Phase 7's Article structured data works best with a date. What
     dates should we use, or should we leave them out?
+17. `/privacy` is a draft. Please have the client (and ideally their lawyer) review it, and fill in how long form emails
+    are kept (`[RETENTION PERIOD TO CONFIRM]`) and the Google Analytics data retention (`[ANALYTICS RETENTION TO CONFIRM]`).
+    It also says "We don’t use your details for advertising, and we don’t sell them." Please confirm that's true.
+18. Google Analytics: please create the GA4 property (or share the existing ID) and set `NEXT_PUBLIC_GA_ID` in Vercel.
+    Until then the site has no analytics, no consent card and no "Cookie choices" link.
+19. Two colours were darkened for contrast (red notes and the WhatsApp green, see Phase 7 decisions). OK?

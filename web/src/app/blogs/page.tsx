@@ -7,17 +7,13 @@ import { Section } from "@/components/sections/Section";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
 import { blogPosts, blogsMeta } from "@/content/blogs";
+import { pageMetadata } from "@/lib/seo";
 
 /*
  * /blogs (Blogs.dc.html): the first article featured, the other three as cards,
  * and a closing "free demo" panel.
  */
-export const metadata: Metadata = {
-  title: { absolute: blogsMeta.title },
-  description: blogsMeta.description,
-  alternates: { canonical: "/blogs" },
-  openGraph: { title: blogsMeta.title, description: blogsMeta.description, url: "/blogs" },
-};
+export const metadata: Metadata = pageMetadata({ title: blogsMeta.title, description: blogsMeta.description, path: "/blogs" });
 
 const readLink = "justify-self-start border-b-3 border-coral pb-0.5 font-bold";
 const cardHover =

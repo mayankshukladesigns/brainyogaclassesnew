@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { Section } from "@/components/sections/Section";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { RelatedClassCard } from "@/components/sections/RelatedClassCard";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
 import { blogPosts, type BlogPost } from "@/content/blogs";
 import { tintBg } from "@/content/classes";
 import { site } from "@/content/site";
+import { articleLd } from "@/lib/seo";
 import { BlogArt } from "./BlogArt";
 
 /*
@@ -145,6 +147,7 @@ export function ArticleLayout({ post, children }: { post: BlogPost; children: Re
           ))}
         </ul>
       </Section>
+      <JsonLd data={articleLd({ headline: post.h1, description: post.excerpt, path: `/${post.slug}` })} />
     </PageTransition>
   );
 }

@@ -5,17 +5,13 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { PillButton } from "@/components/ui/PillButton";
 import { SocialRow } from "@/components/ui/SocialRow";
 import { galleryMeta } from "@/content/gallery";
+import { pageMetadata } from "@/lib/seo";
 
 /*
  * /gallery (Gallery.dc.html, GalleryStates.dc.html): filters, a masonry grid of
  * photos and videos, the viewer, and a closing "next photo" call to action.
  */
-export const metadata: Metadata = {
-  title: { absolute: galleryMeta.title },
-  description: galleryMeta.description,
-  alternates: { canonical: "/gallery" },
-  openGraph: { title: galleryMeta.title, description: galleryMeta.description, url: "/gallery" },
-};
+export const metadata: Metadata = pageMetadata({ title: galleryMeta.title, description: galleryMeta.description, path: "/gallery" });
 
 export default function GalleryPage() {
   const intro = (

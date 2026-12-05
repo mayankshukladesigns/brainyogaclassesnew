@@ -48,6 +48,7 @@ function Thumb({ item, index }: { item: GalleryItem; index: number }) {
       alt={item.title}
       sizes="(max-width: 559px) 90vw, (max-width: 899px) 45vw, 360px"
       loading={index < 3 ? "eager" : "lazy"}
+      fetchPriority={index === 0 ? "high" : undefined}
       onError={() => setFailed(true)}
       className={`block h-auto w-full ${isVideo ? "aspect-[9/12] object-cover" : ""}`}
     />

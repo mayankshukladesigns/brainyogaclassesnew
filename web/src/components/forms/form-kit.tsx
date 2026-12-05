@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { ArrowUpRight, WhatsAppIcon } from "@/components/icons";
 import { site } from "@/content/site";
+import { trackEvent } from "@/lib/analytics";
 
 /*
  * Shared parts of every enquiry form on the plum panels (homepage, class pages,
@@ -126,16 +127,23 @@ export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: O
       return;
     }
     setStatus("sending");
+    const body = read(formRef.current, startedAt.current);
     try {
       const res = await fetch("/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(read(formRef.current, startedAt.current)),
+        body: JSON.stringify(body),
       });
       if (res.status === 429) return setStatus("limited");
-      const body: unknown = await res.json().catch(() => null);
-      const sent = res.ok && typeof body === "object" && body !== null && (body as { ok?: unknown }).ok === true;
-      // Phase 7: fire the GA `generate_lead` event here, only on success and only with consent.
+      const reply: unknown = await res.json().catch(() => null);
+      const sent = res.ok && typeof reply === "object" && reply !== null && (reply as { ok?: unknown }).ok === true;
+      if (sent) {
+        // Only the form type and the allow-listed program; never what the parent typed.
+        trackEvent("generate_lead", {
+          form_type: typeof body.form === "string" ? body.form : undefined,
+          program: typeof body.Program === "string" ? body.Program : undefined,
+        });
+      }
       setStatus(sent ? "sent" : "failed");
     } catch {
       setStatus("failed");

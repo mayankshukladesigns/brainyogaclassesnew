@@ -4,8 +4,8 @@ import { headingId } from "@/lib/heading-id";
 
 /*
  * How blog MDX renders (BlogMemory.dc.html … article body). Required by @next/mdx
- * with the App Router. MDX comes only from files in src/content/blog/, compiled at
- * build time, with no remark/rehype plugins (SECURITY-PROMPT §1.6).
+ * with the App Router. Also used by /privacy. MDX comes only from repo files in
+ * src/content/, compiled at build time, with no remark/rehype plugins (SECURITY-PROMPT §1.6).
  */
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);

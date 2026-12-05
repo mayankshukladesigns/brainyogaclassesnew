@@ -4,6 +4,7 @@
  * here. Generated from the live pages by the Phase 6 content script; read times are the
  * design's (words / 200, rounded). URLs are the live ones (/blog-…).
  */
+import { pageMetadata } from "@/lib/seo";
 import type { BeadColour, ClassKey } from "./classes";
 
 export type BlogKey = "memory" | "concentration" | "maths" | "english";
@@ -130,11 +131,5 @@ export const blogsMeta = {
 /** Page metadata for one article: the design's title, the live description, the live URL. */
 export function articleMetadata(key: BlogKey) {
   const p = getPost(key);
-  const url = `/${p.slug}`;
-  return {
-    title: { absolute: p.title },
-    description: p.excerpt,
-    alternates: { canonical: url },
-    openGraph: { type: "article" as const, title: p.title, description: p.excerpt, url },
-  };
+  return pageMetadata({ title: p.title, description: p.excerpt, path: `/${p.slug}`, type: "article" });
 }

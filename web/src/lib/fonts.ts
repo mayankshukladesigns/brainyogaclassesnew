@@ -14,10 +14,15 @@ export const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
 });
 
-/** Handwritten notes, stickers and doodles only. Never body copy. */
+/**
+ * Handwritten notes, stickers and doodles only. Never body copy.
+ * Only the Latin files are preloaded (`subsets`); the Devanagari @font-face rules are
+ * still in the CSS, so Hindi words in drawings load their glyphs when they appear.
+ * (Preloading Devanagari cost ~100 KB on every page and delayed hero photos.)
+ */
 export const kalam = Kalam({
   weight: ["400", "700"],
-  subsets: ["latin", "devanagari"],
+  subsets: ["latin"],
   display: "swap",
   variable: "--font-kalam",
 });

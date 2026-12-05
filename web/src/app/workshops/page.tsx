@@ -4,6 +4,7 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
 import { WorkshopsInteractive, type WorkshopCard } from "@/components/workshops/WorkshopsInteractive";
+import { pageMetadata } from "@/lib/seo";
 
 /*
  * /workshops, "coming soon" (Workshops.dc.html, WorkshopsStates.dc.html).
@@ -14,12 +15,7 @@ const title = "Workshops for Kids | Brain Yoga Classes, Raj Nagar Extension";
 const description =
   "Our interactive workshops encourage children to think creatively, solve problems, communicate effectively and develop skills that prepare them for the future.";
 
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  alternates: { canonical: "/workshops" },
-  openGraph: { title, description, url: "/workshops" },
-};
+export const metadata: Metadata = pageMetadata({ title: title, description: description, path: "/workshops" });
 
 const cards: readonly WorkshopCard[] = [
   {

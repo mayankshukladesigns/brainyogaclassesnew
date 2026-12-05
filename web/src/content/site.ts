@@ -19,6 +19,8 @@ export const site = {
     postalCode: "201003",
     addressCountry: "IN",
   },
+  /** From the live site's JSON-LD (website/index.html). */
+  geo: { latitude: 28.6773121, longitude: 77.4194098 },
   mapsHref: "https://maps.app.goo.gl/bH7ZdZABk1bosk6B9",
   brochureHref: "/Brochure.pdf",
   socials: [

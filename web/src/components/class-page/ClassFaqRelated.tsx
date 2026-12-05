@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { RelatedClassCard } from "@/components/sections/RelatedClassCard";
 import { SectionHeading } from "@/components/sections/SectionHeading";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { Accordion } from "@/components/ui/Accordion";
 import type { ClassPage } from "@/content/class-pages";
+import { faqLd } from "@/lib/seo";
 
 /* "Questions parents ask" beside "Parents also choose" (three related classes). */
 export function ClassFaqRelated({ page }: { page: ClassPage }) {
@@ -14,6 +16,7 @@ export function ClassFaqRelated({ page }: { page: ClassPage }) {
             Questions parents ask
           </SectionHeading>
           <Accordion items={page.faqs} />
+          <JsonLd data={faqLd(page.faqs)} />
         </div>
         <div>
           <SectionHeading size={44} className="mb-6">

@@ -11,6 +11,7 @@ import { SectionHeading } from "@/components/sections/SectionHeading";
 import { Accordion } from "@/components/ui/Accordion";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { beadBg } from "@/content/classes";
 import {
   daycareFacts,
@@ -22,17 +23,13 @@ import {
 } from "@/content/daycare";
 import { photos } from "@/content/images";
 import { site } from "@/content/site";
+import { faqLd, pageMetadata } from "@/lib/seo";
 
 /*
  * /daycare (Daycare.dc.html, generators/daycare.py). NO PRICES: timings, age
  * groups and fees are given on a call or WhatsApp. The visit form is at #book.
  */
-export const metadata: Metadata = {
-  title: { absolute: daycareMeta.title },
-  description: daycareMeta.description,
-  alternates: { canonical: "/daycare" },
-  openGraph: { title: daycareMeta.title, description: daycareMeta.description, url: "/daycare" },
-};
+export const metadata: Metadata = pageMetadata({ title: daycareMeta.title, description: daycareMeta.description, path: "/daycare" });
 
 const iconProps = {
   width: 64,
@@ -113,6 +110,7 @@ export default function DaycarePage() {
                   alt={photos.daycare.alt}
                   sizes="(max-width: 899px) 90vw, 440px"
                   loading="eager"
+                  fetchPriority="high"
                   className="size-full object-cover object-[60%_50%]"
                 />
               </div>
@@ -241,6 +239,7 @@ export default function DaycarePage() {
             </p>
           </div>
           <Accordion items={daycareFaqs} />
+          <JsonLd data={faqLd(daycareFaqs)} />
         </div>
       </section>
     </PageTransition>

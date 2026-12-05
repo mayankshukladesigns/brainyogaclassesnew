@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CookieChoicesButton } from "@/components/analytics/Analytics";
 import { socialIcons } from "@/components/icons";
 import { classes } from "@/content/classes";
 import { footerExplore } from "@/content/nav";
@@ -7,8 +8,8 @@ import { site } from "@/content/site";
 
 /*
  * Site footer from the design: brand + socials + brochure, Explore, Classes,
- * Visit us + Talk to us. Bottom line adds Privacy (CLAUDE-CODE-PROMPT §5).
- * "Cookie choices" is added with the analytics consent card (Phase 7).
+ * Visit us + Talk to us. Bottom line adds Privacy and "Cookie choices"
+ * (CLAUDE-CODE-PROMPT §5); the latter only when analytics is set up.
  */
 const underlined = "border-b-2 border-coral pb-0.5 font-semibold no-underline";
 
@@ -116,6 +117,7 @@ export function Footer() {
           <Link href="/privacy" className="text-text no-underline hover:underline">
             Privacy
           </Link>
+          <CookieChoicesButton />
         </span>
       </div>
     </footer>

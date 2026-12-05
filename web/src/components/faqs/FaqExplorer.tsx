@@ -113,6 +113,12 @@ export function FaqExplorer({ heroIntro, aside }: { heroIntro: ReactNode; aside:
               aria-labelledby={q ? undefined : `${baseId}-tab-${cat}`}
               className="rounded-lg bg-white px-8 pt-2 pb-3 max-sm:rounded-md max-sm:px-5"
             >
+              {/* Keeps the heading order h1 → h2 → h3 for the questions; the tabs already show it visually. */}
+              <h2 className="sr-only">
+                {q
+                  ? "Answers that match your search"
+                  : `Questions ${faqCategories.find((c) => c.id === cat)?.label.toLowerCase() ?? ""}`}
+              </h2>
               {items.length > 0 ? (
                 <Accordion key={`${q}|${cat}`} items={items} defaultOpen={q ? -1 : 0} headingLevel={3} variant="card" />
               ) : (

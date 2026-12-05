@@ -11,6 +11,7 @@ import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
 import { SocialRow } from "@/components/ui/SocialRow";
 import { site } from "@/content/site";
+import { pageMetadata } from "@/lib/seo";
 
 /*
  * /contact (Contact.dc.html, ContactStates.dc.html). The demo form is at
@@ -20,12 +21,7 @@ const title = "Contact & Book a Free Demo Class | Brain Yoga Classes, Raj Nagar 
 const description =
   "Ready to begin your child's learning journey? Contact Brain Yoga Classes in Ghaziabad to explore our programs, schedule a visit or enrol today.";
 
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  alternates: { canonical: "/contact" },
-  openGraph: { title, description, url: "/contact" },
-};
+export const metadata: Metadata = pageMetadata({ title: title, description: description, path: "/contact" });
 
 const chips = [
   "One free demo for any program",

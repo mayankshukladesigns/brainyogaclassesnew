@@ -11,14 +11,10 @@ import { ParentReviews } from "@/components/home/ParentReviews";
 import { StartSection } from "@/components/home/StartSection";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { site } from "@/content/site";
+import { pageMetadata } from "@/lib/seo";
 
 /* Homepage (design-handoff/pages/Main.dc.html). No prices here. */
-export const metadata: Metadata = {
-  title: { absolute: site.defaultTitle },
-  description: site.defaultDescription,
-  alternates: { canonical: "/" },
-  openGraph: { url: "/", title: site.defaultTitle, description: site.defaultDescription },
-};
+export const metadata: Metadata = pageMetadata({ title: site.defaultTitle, description: site.defaultDescription, path: "/" });
 
 export default function Home() {
   return (
