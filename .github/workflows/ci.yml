@@ -1,0 +1,68 @@
+# Checks every push and pull request (SECURITY-PROMPT §6, §7).
+# Hardening: read-only token, actions pinned to full commit SHAs (Dependabot keeps them
+# current), no persisted git credentials, no pull_request_target, no secrets used.
+name: CI
+
+on:
+  push:
+    branches: [main, react-rebuild]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # A fake ID so the consent card and the GA loader are built and tested. Never a real one.
+      NEXT_PUBLIC_GA_ID: G-TEST12345
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # web/.npmrc applies: install scripts off, packages under 3 days old refused.
+      - run: npm ci
+
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+      - name: No secrets in files the browser can download
+        run: npm run check:secrets
+
+      - name: No metadata in images and videos
+        run: npm run check:media
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Security tests (pages, CSP, headers, redirects, API)
+        run: npm run test:e2e
+
+      - name: Keep the Playwright report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 7

@@ -8,6 +8,9 @@
  *
  *   node scripts/import-images.mjs <source.webp> <public/path.webp> [...more pairs]
  *   node scripts/import-images.mjs --check public/images   (report any metadata left)
+ *
+ * --check also reads JPEGs (the share image): it reports EXIF/XMP (APP1) and
+ * IPTC (APP13) segments. JPEGs are only checked here, not rewritten.
  */
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -65,21 +68,44 @@ function strip(buf) {
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith(".webp") ? [p] : [];
+    return statSync(p).isDirectory() ? walk(p) : /\.(webp|jpe?g)$/i.test(p) ? [p] : [];
   });
+}
+
+/** Metadata segments in a JPEG, read up to the start of the image data. */
+function jpegMetadata(buf) {
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error("not a JPEG file");
+  const found = [];
+  let off = 2;
+  while (off + 4 <= buf.length && buf[off] === 0xff) {
+    const marker = buf[off + 1];
+    if (marker === 0xda || marker === 0xd9) break; // start of scan / end of image
+    const len = buf.readUInt16BE(off + 2);
+    const data = buf.subarray(off + 4, off + 2 + len);
+    if (marker === 0xe1 && data.toString("latin1", 0, 4) === "Exif") found.push("EXIF");
+    if (marker === 0xe1 && data.toString("latin1", 0, 20).startsWith("http://ns.adobe.com")) found.push("XMP");
+    if (marker === 0xed) found.push("IPTC");
+    off += 2 + len;
+  }
+  return found;
 }
 
 const args = process.argv.slice(2);
 if (args[0] === "--check") {
   let bad = 0;
   for (const file of walk(args[1] ?? "public")) {
-    const meta = readChunks(readFileSync(file)).filter((c) => c.id === "EXIF" || c.id === "XMP ");
+    const buf = readFileSync(file);
+    const meta = /\.jpe?g$/i.test(file)
+      ? jpegMetadata(buf)
+      : readChunks(buf)
+          .filter((c) => c.id === "EXIF" || c.id === "XMP ")
+          .map((c) => c.id.trim());
     if (meta.length) {
       bad++;
-      console.log(`metadata left: ${file} (${meta.map((c) => c.id.trim()).join(", ")})`);
+      console.log(`metadata left: ${file} (${meta.join(", ")})`);
     }
   }
-  console.log(bad ? `${bad} file(s) still carry metadata` : "no EXIF/XMP in any WebP");
+  console.log(bad ? `${bad} file(s) still carry metadata` : "no EXIF/XMP/IPTC in any WebP or JPEG");
   process.exit(bad ? 1 : 0);
 }
 

@@ -11,7 +11,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test",
+    "check:secrets": "node scripts/check-client-secrets.mjs",
+    "check:media": "node scripts/import-images.mjs --check public && node scripts/strip-video-metadata.mjs --check public"
   },
   "dependencies": {
     "botid": "1.5.14",
@@ -25,6 +28,7 @@
     "@mdx-js/loader": "3.1.1",
     "@mdx-js/react": "3.1.1",
     "@next/mdx": "16.4.6",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/mdx": "2.0.14",
     "@types/node": "26.6.11",

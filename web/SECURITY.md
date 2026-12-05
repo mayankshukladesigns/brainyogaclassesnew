@@ -1,14 +1,15 @@
 # Security — Brain Yoga Classes website
 
-Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Phase 7.** Sections marked _pending_ are filled in later phases.
+Working record of every security decision (SECURITY-PROMPT.md §9). **Complete as of Phase 8, 6 Dec 2026.** Two things
+still have to happen before launch: the Next.js security release (see "Before launch") and the owner checklist at the end.
 
-## Versions (checked 5 Dec 2026)
+## Versions (checked 6 Dec 2026)
 
 | Package | Version | Note |
 |---|---|---|
 | Node.js | 26.13.1 | `engines: 26.x` |
 | npm | 11.20.0 | |
-| next | 16.4.6 | 16.5.0 blocked by the 3-day release-age gate. **Must upgrade to the 15 Dec 2026 security release (16.5.x) before launch.** |
+| next | 16.4.6 | `npm ls next react react-dom` on 6 Dec 2026. 16.5.0 (2 Dec) is now past the age gate but was left for the 15 Dec upgrade. **Must upgrade to the 15 Dec 2026 security release (16.5.x) before launch.** |
 | react / react-dom | 19.3.1 | |
 | motion | 14.14.0 | 15.x blocked by the release-age gate |
 | zod | 4.6.7 | form validation, shared by browser and `/api/enquiry` |
@@ -16,7 +17,8 @@ Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Pha
 | @next/mdx | 16.4.6 | dev only: compiles the 4 blog articles at build time |
 | @mdx-js/loader, @mdx-js/react | 3.1.1 | dev only, needed by `@next/mdx` |
 | @types/mdx | 2.0.14 | dev only, types |
-| `npm audit` | 0 vulnerabilities | 5 Dec 2026 (after the MDX packages) |
+| @playwright/test | 1.65.2 | dev only: the security tests in `tests/` (§7). Microsoft, no install script, no dependencies besides `playwright`/`playwright-core`; browsers are installed separately (`npx playwright install`, CI only) |
+| `npm audit` | 0 vulnerabilities | 6 Dec 2026, both `--omit=dev` and all. `npm query` finds no package with an install script |
 
 ## Headers (`next.config.ts`, every route)
 
@@ -33,7 +35,10 @@ Working record of every security decision (SECURITY-PROMPT.md §9). **Draft: Pha
 
 `X-Powered-By` is off. Browser source maps are off (0 `.map` files in `.next/static`).
 
-Verified with `curl -sI` against `next start` on: an HTML page, the 404 page, a static JS chunk. (`/api/*` checked once the API exists.)
+Verified 6 Dec 2026 with `curl -sI` against `next start`: `/` (HTML), a `/_next/static` chunk (also
+`Cache-Control: public, max-age=31536000, immutable`), `/api/health` (also `no-store` and `noindex`) and
+`/.well-known/security.txt` all carry every header above, and none has `X-Powered-By`. The `/<page>.html` → `/<page>`
+redirects answer 308 with only `Location` (no body). The same checks run on every CI build (`tests/headers.spec.ts`).
 
 ### CSP
 
@@ -58,7 +63,10 @@ Development adds `'unsafe-eval'` to `script-src` only when `NODE_ENV === 'develo
 
 **Decision: SRI was not enough; `'unsafe-inline'` was added to `script-src`.**
 Tested 5 Dec 2026 on Next 16.4.6 with `experimental.sri` (sha256), `next build && next start`, Chromium:
-- SRI adds `integrity` hashes to the external `/_next/static` chunks. ✔
+- SRI adds `integrity` hashes to Next's bootstrap chunks (Turbopack runtime, main, polyfills). **Correction found in
+  Phase 8:** the page and layout chunks (about 8 per page) are written without `integrity` in 16.4.6. They are all
+  same-origin `/_next/static` files and `script-src` allows no other script host except Google Tag Manager, so the gap is
+  small; `tests/headers.spec.ts` checks every script is same-origin and the runtime chunk is hashed. Re-check after upgrades.
 - Next still writes the React Server Components payload as inline scripts (`self.__next_f.push(…)`, 8 on the test page).
   With `script-src 'self'` the browser blocked all 8 and the page didn't hydrate.
 - The inline payload differs on every page and every build, so static hashes in a header aren't practical, and nonces
@@ -162,7 +170,9 @@ error or stack details.
 
 ## Media metadata (§4)
 
-- Photos: `scripts/import-images.mjs` strips EXIF/XMP from WebP; `--check public/images` finds none.
+- Photos: `scripts/import-images.mjs` strips EXIF/XMP from WebP. Its `--check` covers WebP and JPEG (EXIF, XMP and IPTC
+  blocks) and exits 1 on a hit; tested with a JPEG carrying EXIF (caught). `npm run check:media` on `public/` (6 Dec 2026):
+  "no EXIF/XMP/IPTC in any WebP or JPEG", "no metadata in 5 video(s)". Runs in CI.
 - Videos: `scripts/strip-video-metadata.mjs` removes location, camera, date and XMP tags from MP4 `udta`/`meta` boxes and
   zeroes creation times without re-encoding. `--check public` → "no metadata in 5 video(s)". The 5 gallery videos had
   only an encoder name ("Lavf"), so they are byte-identical to the live files.
@@ -209,6 +219,162 @@ Lighthouse 13.6.0 was installed in a scratch folder outside the repo with a copy
 install scripts; 118 packages, `npm audit` 0), only to audit the local build. Nothing was added to `package.json` and no
 npx was used.
 
-## Pending
+## Error pages (§1.9)
 
-Secret scan of client bundle (§5) · Dependabot + CI (§6) · incident plan · owner checklist · `security.txt`.
+- `src/app/error.tsx`: shown if a page fails while rendering. Friendly text, "Try again", "Go to Home" and WhatsApp; the
+  header and footer stay. It never shows the error message, stack or digest.
+- `src/app/global-error.tsx`: last resort if the root layout itself fails. It brings its own `<html>`, `<body>`, styles
+  and fonts, with the same friendly text and no error details.
+- Server errors in `/api/enquiry` answer with fixed messages only (see the form pipeline); the details stay in the
+  server log and never contain the visitor's data.
+
+## Old addresses (`.html`) and redirects (§1.10)
+
+The old static site also answered at `/<page>.html`. `next.config.ts` sends those 23 addresses, plus `/index` and
+`/index.html`, to the clean URL with a permanent 308. Every destination is a fixed path written in the config, never
+taken from the request, so there is no open redirect. Tested: `//evil.example/about.html`, `/%2F%2Fevil.example.html`
+and `?next=https://evil.example` all stay on this site.
+
+## `server-only`
+
+`src/app/api/enquiry/route.ts` and `src/lib/enquiry-mail.ts` start with `import "server-only"`, so the build fails if
+either is ever imported into browser code (it would carry the FormSubmit logic and endpoint handling with it).
+
+## Secrets (§5)
+
+- `.gitignore` (repo root and `web/`) covers `.env*` except `.env.example`, `.vercel`, `site/`, `AUDIT.md`, `_server-info/`.
+  `web/.env.example` has names only: `FORMSUBMIT_ENDPOINT` (server, secret), `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_SITE_URL`.
+- **Client bundle scan:** `scripts/check-client-secrets.mjs` (`npm run check:secrets`, runs in CI after the build) reads
+  every file a browser can download (`.next/static`, the prerendered HTML/RSC, `public/`) and looks for the value of every
+  server env var that is set, any FormSubmit endpoint or alias (`formsubmit.co/ajax/<id>` or `formsubmit.co/<email>`), and
+  common key shapes (private keys, AWS, GitHub, Vercel, Stripe, Google API keys). 6 Dec 2026, with a fake
+  `FORMSUBMIT_ENDPOINT` set: **457 files, nothing found.** Tested with a planted file: all three planted secrets caught, exit 1.
+- **Git history:** gitleaks isn't installed here. Instead, all 6 commits on every branch were searched with the same
+  patterns (plus GA IDs other than the test one) and the list of every file ever committed was checked: **nothing found**;
+  the only env file ever committed is `web/.env.example`. **GitHub secret scanning and push protection must be on** (owner
+  checklist), since the repo may be public.
+
+## CI and Dependabot (§6)
+
+`.github/workflows/ci.yml` runs on pushes to `main` and `react-rebuild` and on every pull request:
+`npm ci` → `npm audit --omit=dev --audit-level=high` → typecheck → lint → build (with the fake GA ID `G-TEST12345`, so the
+consent card is tested) → client secret scan → media metadata check → Playwright Chromium install → Playwright tests.
+The build comes before the Playwright tests (not after, as listed in the prompt) because the tests run against `next start`.
+
+Hardening:
+- top-level `permissions: contents: read`; no secrets used; no `pull_request_target`;
+- actions pinned to full commit SHAs, resolved with `git ls-remote` on 6 Dec 2026:
+  `actions/checkout` v7.0.1 `3d3c42e5…`, `actions/setup-node` v7.1.0 `949feb24…` (v7.2.0 is only 4 days old),
+  `actions/upload-artifact` v7.0.2 `cf430e03…` (Playwright report, only when tests fail);
+- `persist-credentials: false` on checkout; `web/.npmrc` (age gate, no install scripts) applies to `npm ci` in CI too.
+
+`.github/dependabot.yml`: `npm` in `/web` and `github-actions` in `/`, weekly (Monday, IST), grouped,
+`cooldown: default-days: 3`. "Dependabot security updates" is a repo setting: turn it on (owner checklist).
+
+## Tests (§7), 6 Dec 2026, Next 16.4.6 production build with `NEXT_PUBLIC_GA_ID=G-TEST12345`
+
+`npm run test:e2e` (Playwright 1.65.2, Chrome; starts `next start` itself): **91 passed, 0 failed.**
+
+| Check | Result |
+|---|---|
+| `npm audit --omit=dev` | 0 vulnerabilities (0 high/critical) |
+| `npm ls next react react-dom` | next 16.4.6, react 19.3.1, react-dom 19.3.1 (16.5.x security release due 15 Dec) |
+| All 25 sitemap pages × first visit / analytics declined / analytics allowed (75 loads, scrolled to the end) | status 200, 0 CSP violations (`securitypolicyviolation`), 0 console errors, 0 uncaught exceptions |
+| Consent | card shows only on a first visit; Google is requested only after "Allow analytics" (Google's replies stubbed in tests) |
+| Headers on HTML, a static chunk, `/api/health`, the 404 page | all present, no `X-Powered-By`, no `unsafe-eval`; chunk is `immutable`; its `.map` is 404 |
+| Scripts | all same-origin `/_next/static`; runtime chunk has SRI |
+| `/api/enquiry` with `GET` | 405, `no-store` |
+| Unknown page | 404 with `noindex` |
+| `/about.html`, `/abacus-classes.html`, `/blog-remove-fear-of-maths.html`, `/contact.html`, `/index.html`, `/index` | 308 to the clean URL; no open redirect |
+| `robots.txt`, `sitemap.xml`, `security.txt` | served; `Disallow: /api/`; security.txt has `Contact` and an unexpired `Expires` |
+| API suite (`scripts/test-enquiry-api.mjs`, run by `tests/api.spec.ts`) | all cases pass (table in "Test results" above: valid 200; invalid/unknown key/script/`"><img onerror>`/`\r\nBcc:` 400 with no echo; wrong Origin 403; >8 KB 413; GET 405; honeypot/too fast 200 and not forwarded; FormSubmit error and timeout 502) |
+| Client secret scan | 457 files, nothing found |
+| Media metadata | 0 photos with EXIF/XMP/IPTC, 0 videos with metadata |
+
+The UI side of a FormSubmit timeout (failed state with the WhatsApp button) was checked by hand in Phase 4.
+
+## `security.txt`
+
+`public/.well-known/security.txt` (RFC 9116): `Contact: mailto:brainyogaclassroom@gmail.com` (the centre's public
+address; **Mayank to confirm**, BUILD-PROGRESS question 2), `Expires: 2027-11-30`, `Preferred-Languages: en, hi`,
+`Canonical: https://brainyogaclassroom.in/.well-known/security.txt`. Renew `Expires` every year.
+
+## The current live site (§8)
+
+The new repo doesn't contain `website/`, and the old repo must not be touched, so §8 couldn't be a pull request. A
+proposed `vercel.json` with the same headers and a CSP for what the live site loads (Google Fonts, Font Awesome on cdnjs,
+GA4, `formsubmit.co` for `form-action`/`connect-src`, the Google Maps frame) is in the project folder
+`live-site-headers/` (outside this repo, with a README). Tested 6 Dec 2026 by serving `website/` locally with those
+headers: all 24 pages and the 404 load with 0 CSP violations, with and without a GA ID. Not deployed: Mayank decides
+where it goes. The live site needs `'unsafe-inline'` scripts too (inline scripts and `on…` handlers in its HTML).
+
+## Before launch
+
+1. **Install the 15 Dec 2026 Next.js 16.5.x security release** (and `@next/mdx`, `eslint-config-next` to match). It is an
+   urgent patch, so it may skip the age gate: `npm install next@<patched> --min-release-age=0 --save-exact`, then record it
+   here, confirm `npm ci` still installs from the lockfile, and re-run everything in "Tests" (the CSP decision included).
+2. Set `FORMSUBMIT_ENDPOINT` (Sensitive) and `NEXT_PUBLIC_GA_ID` in Vercel; check the first preview for CSP errors (BotID).
+3. Add the Firewall rate-limit rule (Mayank's OK first).
+4. Work through the owner checklist below.
+
+## Incident plan
+
+1. Use Vercel Instant Rollback to go back to the last good deployment.
+2. Turn on Attack Challenge Mode if the site is being flooded.
+3. Rotate the FormSubmit alias, the env vars and the account passwords.
+4. Check the Gmail forwarding rules and the DNS records.
+5. If parents' data may have leaked, tell the client the same day. The DPDP Rules require telling the affected people and
+   the Data Protection Board, so the client should take legal advice.
+
+## Owner checklist (for Mayank and the client, not Claude Code)
+
+Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need Mayank's and the client's accounts.
+
+**Accounts and ownership.** The previous developer withheld the code, so make sure the client owns everything this time.
+- [ ] The client owns the GoDaddy account, the Vercel team, the GitHub repo (or organisation), Google Analytics, Search Console, Google Business Profile and the Gmail inbox. Mayank is added as a member with his own login, never a shared password.
+- [ ] 2-step verification is on everywhere, using an authenticator app or passkey rather than SMS where possible: GoDaddy, Vercel, GitHub, Google and the Instagram, Facebook and LinkedIn pages.
+- [ ] Gmail `brainyogaclassroom@gmail.com` (it now holds every lead):
+  - recovery phone and email belong to the client;
+  - forwarding rules, filters and connected third-party apps reviewed, because attackers add forwarding rules to steal leads;
+  - a plan for deleting old enquiries once the retention period is agreed.
+- [ ] All passwords live in a password manager and are never shared over WhatsApp.
+
+**Domain and DNS (GoDaddy)**
+- [ ] The nameservers are GoDaddy's, or the client's own account. **They must not be the previous developer's Cloudflare account**, or that developer still controls the site's DNS.
+- [ ] Old DNS records from the previous host are removed (compare with `_server-info/`). Records pointing at services nobody uses can be taken over (subdomain takeover).
+- [ ] Domain lock (transfer lock) on, auto-renew on, contact privacy on.
+- [ ] CAA record: `0 issue "letsencrypt.org"`. Vercel's docs require Let's Encrypt to be allowed if any CAA record exists.
+- [ ] If no email is ever sent from `@brainyogaclassroom.in`, block spoofing:
+  - SPF `v=spf1 -all`;
+  - DMARC `v=DMARC1; p=reject; adkim=s; aspf=s`;
+  - a null MX (`0 .`) only if the domain receives no email either. Check GoDaddy email forwarding first.
+
+  Change these before ever sending mail from the domain.
+- [ ] DNSSEC on, if GoDaddy supports it for this zone (optional).
+- [ ] HSTS preload only after a month of clean HTTPS on every subdomain, via hstspreload.org. It is hard to undo.
+
+**Vercel**
+- [ ] **Plan:** Vercel's Hobby plan is for personal, non-commercial use only. A business website needs Pro; the client decides.
+- [ ] Node.js 26.x, install command `npm ci`.
+- [ ] Env vars set: `FORMSUBMIT_ENDPOINT` marked Sensitive, with separate Preview and Production values.
+- [ ] Deployment Protection on for previews (Vercel Authentication), and Git fork protection on.
+- [ ] Firewall: the `/api/enquiry` rate-limit rule from `SECURITY.md`. Know where Attack Challenge Mode is for emergencies.
+- [ ] AI crawlers stay allowed, because the site wants AI-search visibility.
+- [ ] Spend management with alerts (Pro).
+- [ ] Team members get the least access they need.
+
+**GitHub**
+- [ ] Either make the repo private (recommended), or keep it public with secret scanning and push protection on.
+- [ ] Dependabot alerts and CodeQL default setup on.
+- [ ] Branch protection on `main`: pull requests and CI checks required, no force-push.
+- [ ] Watch `vercel/next.js` → Custom → Security alerts.
+
+**FormSubmit and content**
+- [ ] Confirm the FormSubmit email once, and put the alias it sends into the Vercel env var.
+- [ ] The client confirms written parental consent for every child shown in photos and videos; remove any without it.
+- [ ] The client (and ideally a lawyer) approves the privacy notice, the consent wording and the retention period.
+
+**After launch**
+- [ ] Uptime monitor on `/` and `/api/health`.
+- [ ] Mozilla HTTP Observatory and securityheaders.com score A+, or A if `'unsafe-inline'` scripts were needed.
+- [ ] Monthly: Next.js advisories, `npm audit`, Dependabot pull requests, a header re-scan, and a look at the Firewall logs.

@@ -27,8 +27,8 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] Verified in Chromium (`next start`): 1440, 1024, 390, 360 px — no horizontal scroll, no CSP violations,
       client-side navigation runs a view transition and moves the active link, menu keyboard behaviour correct
 - [x] "Cookie choices" footer link (Phase 7, with the consent card; shown only when GA is set up)
-- [ ] `.github/workflows/ci.yml`, `.github/dependabot.yml` (repo root — waiting for the new repo's layout)
-- [ ] Copy remaining images / illustrations into `public/` + metadata strip script
+- [x] `.github/workflows/ci.yml`, `.github/dependabot.yml` at the repo root (Phase 8)
+- [x] Copy remaining images / illustrations into `public/` + metadata strip script (Phases 3–6)
 
 ## Phases 2–8
 
@@ -38,7 +38,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops (see below)
 - [x] 6. About, Blogs + 4 MDX articles, 404 (see below)
 - [x] 7. SEO, analytics + consent card, `/privacy`, Lighthouse (see below)
-- [ ] 8. Security pass, `SECURITY.md` final, live-site headers PR (§8)
+- [x] 8. Security pass, `SECURITY.md` final, live-site headers proposal (§8) (see below)
 
 ## Phase 2 — shared components
 
@@ -165,6 +165,30 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
       after allowing analytics; consent flows (allow, refuse, withdraw, reopen, returning visitor, no flash), events in
       `dataLayer`, card never covers WhatsApp or a submit button (390 / 360 px); API suite 29/29.
 
+## Phase 8 — security pass
+
+- [x] `error.tsx` (friendly page inside the site: Try again / Go to Home / WhatsApp) and `global-error.tsx` (own
+      `<html>`, styles and fonts). Neither ever shows error details.
+- [x] Old `/<page>.html` addresses (23) plus `/index` and `/index.html` → 308 to the clean URL. Fixed destinations, no open redirect.
+- [x] `import "server-only"` in `/api/enquiry` (and `enquiry-mail.ts`, from Phase 5).
+- [x] Playwright (`@playwright/test` 1.65.2, dev only): `playwright.config.ts` + `tests/`. `npm run test:e2e` runs against
+      the last build; it starts `next start` with `FORMSUBMIT_ENDPOINT` on the mock. 91 tests: 25 pages × first visit /
+      declined / allowed (no CSP violations, console errors or exceptions; Google only after "Allow"), headers on HTML /
+      chunk / API / 404, SRI on the runtime chunk, `.map` 404, GET `/api/enquiry` 405, redirects and open-redirect
+      attempts, robots / sitemap / security.txt, and the API suite. **91/91 pass.**
+- [x] `scripts/check-client-secrets.mjs` (`npm run check:secrets`): 457 client files, nothing found; a planted secret is caught.
+- [x] `import-images.mjs --check` now also checks JPEGs (EXIF, XMP, IPTC). `npm run check:media`: clean.
+- [x] Git history searched for secrets (gitleaks isn't installed): nothing found.
+- [x] `.github/workflows/ci.yml` (read-only token, SHA-pinned actions, `persist-credentials: false`, no secrets) and
+      `.github/dependabot.yml` (npm + actions, weekly, grouped, 3-day cooldown). First run is on this push.
+- [x] `public/.well-known/security.txt` (contact still to confirm, question 2).
+- [x] Live-site headers: proposed `vercel.json` + README in `E:\Coding\Brain Yoga Classes\live-site-headers\` (outside
+      both repos). Tested locally on all 24 live pages + 404: 0 CSP violations, with and without a GA ID. Not deployed
+      (question 20).
+- [x] `SECURITY.md` finished: versions, headers, CSP decision (with the SRI correction below), form pipeline, test
+      results, secrets, CI, incident plan, full owner checklist.
+- [x] Verified: typecheck, lint, build clean; `npm audit` 0 (prod and all); no package with an install script.
+
 ## Notes / decisions
 
 - **Next.js 16.4.6, not 16.5.0 (for now).** 16.5.0 was published 2 Dec 2026, inside the 3-day `min-release-age` gate,
@@ -265,12 +289,25 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
   - `Course` JSON-LD uses the class page's opening paragraph as the description, because the meta descriptions mention
     prices, which stay out of structured data until the client approves.
   - No `lastModified` in the sitemap: there are no real change dates, and a made-up one is worse than none.
+- **Phase 8 decisions:**
+  - **SRI correction.** Phase 1 recorded that SRI hashes "the external chunks". In fact Next 16.4.6 hashes only its
+    bootstrap chunks; the ~8 page/layout chunks per page have no `integrity`. All scripts are same-origin and the CSP
+    allows no other script host except Google Tag Manager, so the risk is low. The test now checks what is true, and
+    SECURITY.md says so. Re-check after the Next upgrade.
+  - Next 16.5.0 (2 Dec) is past the age gate now, but was left for the 15 Dec security release so the upgrade and its
+    full re-test happen once (question 21).
+  - `actions/setup-node` pinned to v7.1.0 rather than v7.2.0 (published 4 days ago); Dependabot will propose updates.
+  - CI builds before the Playwright tests (the prompt lists them the other way round): the tests need the build.
+  - The `.html` redirects answer 308 without the security headers. A body-less redirect doesn't need them.
+  - §8 asked for a pull request on the live site's repo. That repo is the old one I must not touch, and the new repo
+    doesn't contain `website/`, so it is a tested proposal in a folder instead.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
 
 1. ~~New GitHub repo~~ shared 5 Dec: `brainyogaclassesnew`. Kept the `web/` subfolder layout, so Vercel Root Directory = `web`.
-2. Which email goes in `/.well-known/security.txt` `Contact:`?
+2. Which email goes in `/.well-known/security.txt` `Contact:`? For now it's the centre's public address,
+   `brainyogaclassroom@gmail.com`. You may prefer your own, since security reports are technical.
 3. CSP needs `'unsafe-inline'` in `script-src` (see SECURITY.md). Security headers grade will be A, not A+, unless Next adds inline-script hashing.
 4. Brochure: the live `Brochure.pdf` (11 MB) is served at the same URL. Is it still current? A smaller file would help phones.
 5. Is "Hindi pages are coming soon." OK for the हिंदी button until the Hindi pages are built?
@@ -299,3 +336,10 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 18. Google Analytics: please create the GA4 property (or share the existing ID) and set `NEXT_PUBLIC_GA_ID` in Vercel.
     Until then the site has no analytics, no consent card and no "Cookie choices" link.
 19. Two colours were darkened for contrast (red notes and the WhatsApp green, see Phase 7 decisions). OK?
+20. Live-site security headers (SECURITY-PROMPT §8): the proposed `vercel.json` and how to apply it are in
+    `E:\Coding\Brain Yoga Classes\live-site-headers\README.md`. Where should it go: a PR on the repo that deploys the
+    live site, or skip it because the new site launches soon? Nothing has been deployed.
+21. Next.js: the 15 Dec 2026 16.5.x security release must be installed before launch (`--min-release-age=0` for that one
+    install, then the full test run). Shall I do it as soon as it's out?
+22. GitHub settings for `brainyogaclassesnew` (owner checklist): repo private, or public with secret scanning + push
+    protection; Dependabot alerts + security updates; CodeQL default setup; branch protection on `main` with the CI check.

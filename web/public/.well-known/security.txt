@@ -1,0 +1,6 @@
+# How to report a security problem with brainyogaclassroom.in.
+# Please don't include children's or parents' personal details in a report.
+Contact: mailto:brainyogaclassroom@gmail.com
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en, hi
+Canonical: https://brainyogaclassroom.in/.well-known/security.txt

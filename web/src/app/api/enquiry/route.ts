@@ -1,3 +1,4 @@
+import "server-only";
 import { checkBotId } from "botid/server";
 import { NextResponse } from "next/server";
 import { buildMail } from "@/lib/enquiry-mail";
