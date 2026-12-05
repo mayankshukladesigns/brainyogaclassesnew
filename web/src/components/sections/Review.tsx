@@ -14,6 +14,8 @@ type ReviewProps = {
   role: string;
   colour?: BeadColour;
   initials?: string;
+  /** Bead colour behind the initials, when it differs from the bubble's (class pages). */
+  initialsColour?: BeadColour;
   /** lg: 22px quote (featured); md: 20px quote. */
   size?: "lg" | "md";
   tail?: "left" | "right";
@@ -31,6 +33,7 @@ export function Review({
   role,
   colour = "lavender",
   initials,
+  initialsColour,
   size = "lg",
   tail = "left",
   className = "",
@@ -50,7 +53,7 @@ export function Review({
         <figcaption className="mt-4 ml-1.5 flex items-center gap-3">
           <span
             aria-hidden="true"
-            className={`grid size-11 flex-none place-items-center rounded-pill font-extrabold ${beadBg[colour]}`}
+            className={`grid size-11 flex-none place-items-center rounded-pill font-extrabold ${beadBg[initialsColour ?? colour]}`}
           >
             {initials}
           </span>

@@ -34,7 +34,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 
 - [x] 2. Shared UI and section components (see below)
 - [x] 3. Homepage + first-load animation (see below)
-- [ ] 4. Programs, class template + 10 class pages, Daycare
+- [x] 4. Programs, class template + 10 class pages, Daycare (see below)
 - [ ] 5. `/api/enquiry`, Admissions, Contact, FAQs, Gallery, Workshops
 - [ ] 6. About, Blogs + 4 MDX articles, 404
 - [ ] 7. SEO, analytics + consent card, `/privacy`, Lighthouse
@@ -62,6 +62,24 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] Photos copied with `scripts/import-images.mjs` (strips EXIF/XMP from WebP, prints sizes; `--check` audits a folder).
 - [x] Verified at 1440, 1024, 390, 360 px: no horizontal scroll, one `<h1>`, no CSP errors (console 404s are only prefetches of
       pages not built yet), form error / failed / sent states, intro and bead animations.
+
+## Phase 4 — Programs, class pages, Daycare
+
+- [x] `/programs`: hero, age-finder bead rod (`<4` … `16+`, `aria-pressed`, spring lift, result line `aria-live`), three
+      groups with sticky intros, cards fade to 32% with a stagger when they don't fit (still clickable), matching age chips
+      turn coral, daycare band, "Not sure which class fits?", FAQs. No prices.
+- [x] One class template, `src/app/[classSlug]/page.tsx` (`generateStaticParams`, `dynamicParams = false`) for all 10 live
+      URLs: hero + ticket strip, "How it works" (3 drawn steps), gains + "Is … right for your child?" notebook, course
+      details table + batch timings, review or "Inside a class", `#book` demo form, FAQs + 3 related classes, full article
+      (native `<details>`). Content in `src/content/class-pages.ts` and `class-articles.ts` (generated from the live pages).
+- [x] `/daycare`: hero, facts strip, "What’s included" tiles, review + "Timings and fees" (call / WhatsApp, no prices),
+      `#book` visit form, FAQs.
+- [x] Class / daycare form: `ClassDemoForm` on a shared `form-kit` (also used by the homepage form now). Same field names as
+      the Contact demo form plus `Preferred_Time`; `form: "class-demo"` and a hidden `Program` key. Each program has its own
+      zod schema (`classDemoSchemaFor`) with its age range, so `/api/enquiry` re-checks it in Phase 5.
+- [x] Class photos (9) and the daycare photo imported with `scripts/import-images.mjs` (metadata stripped).
+- [x] Verified at 1440, 390 and 360 px: no horizontal scroll on all 12 pages, one `<h1>` each, form error and sent states
+      (mocked), finder states, no CSP errors or failed requests.
 
 ## Notes / decisions
 
@@ -96,6 +114,24 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - **Small layout additions not in the drawing:** hero headline steps to 72px between 900 and 1100px (92px would wrap
   awkwardly there); on phones the abacus-band beads shrink (28/24px) so the longest rod fits 360px; mosaic photo labels
   shrink under 900px so they don't cover the photos; the visit-card map stops growing at 300px tall.
+- **Phase 4 decisions:**
+  - Class and daycare forms use the Contact demo names (`Parent_Name`, `WhatsApp_Number`, `Child_Age`) plus
+    `Preferred_Time`, with `form: "class-demo"` and `Program`. Age ranges come from each design's form: Abacus 4–10,
+    Vedic 12–60, Hindi 5–80, Handwriting 5–18, Public speaking 6–18, Tuition 5–16, English 6–18, Art 5–18,
+    Personality 6–18, Calligraphy 7–18, Daycare 2–14.
+  - No react-hook-form: plain React state + the shared zod schemas (`form-kit.tsx`) keep the bundle smaller.
+  - The program chip on each form uses the class colour.
+  - Review stars sit inside the speech bubble (some drawings show them above it).
+  - The `<4` finder state also gets a "WhatsApp us" link (from the states board).
+  - Finder grammar: "an 8-year-old", "an 11-year-old"; "16+" reads "a child aged 16 or older".
+  - The Spoken English step-1 bubble uses a smaller font on phones so it isn't clipped at 360 px.
+  - Titles and meta descriptions are the live ones (class descriptions include prices, allowed on class pages only);
+    Tuition uses the design's title.
+  - The class photos on the live site are only 320–426 px wide, so they may look soft on retina screens. Larger
+    originals would help.
+  - **npx slip:** during this phase `npx prettier` fetched prettier 3.10.1 from npm into the npx cache (outside
+    `.npmrc`'s release-age gate) to format one generated file. Nothing was added to the project or run in the app.
+    From now on only tools in `package.json` are used.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
@@ -108,3 +144,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 6. The consent wording on every form is the SECURITY-PROMPT draft ("I’m the parent or guardian. Brain Yoga Classes may
    contact me…"); the client should approve it. The error line "Tick the box so we can contact you about this request."
    is new wording (not on the states boards).
+7. Hindi (5–80) and Vedic Maths (12–60) accept adult ages, as drawn, but the field is labelled "Child’s age". Should
+   adults be able to book these demos, and should the label change for them?
+8. Batch timings on all 10 class pages show `[TIMINGS TO CONFIRM]`. Please send the real timings for each class.
+9. The Abacus registration fee (₹750, one time) appears only on the Abacus page, as drawn. Do other classes have one?

@@ -61,4 +61,10 @@ export const photos = {
     height: 597,
     alt: "Children practising on the abacus in class",
   },
+  daycare: {
+    src: "/images/classroom-4.webp",
+    width: 800,
+    height: 538,
+    alt: "A toddler playing with colourful balls and toys in a bright playroom",
+  },
 } as const satisfies Record<string, Photo>;

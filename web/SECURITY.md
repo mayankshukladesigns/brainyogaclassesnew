@@ -88,7 +88,7 @@ The age gate already did its job once: it refused `next@16.5.0` (2.6 days old) o
 Runtime dependencies (one line each, kept few):
 - `next`: framework.
 - `react`, `react-dom`: UI library required by Next.
-- `zod`: one schema file for form rules, used by the browser for messages and by `/api/enquiry` to re-check every request (SECURITY-PROMPT §3.4).
+- `zod`: one schema file for form rules, used by the browser for messages and by `/api/enquiry` to re-check every request (SECURITY-PROMPT §3.4). Class and daycare forms send a `Program` key that must be one of the 11 allow-listed programs (`programKey`); each has its own strict schema with its own age range (`classDemoSchemaFor`), and unknown fields are rejected.
 - `motion`: height/layout animations the brief asks for (accordion, later the first-load sequence); loaded as `LazyMotion` + `domAnimation`, honours reduced motion.
 
 ## Pending

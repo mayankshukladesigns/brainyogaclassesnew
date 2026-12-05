@@ -1,0 +1,262 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { z } from "zod";
+import { ArrowUpRight, WhatsAppIcon } from "@/components/icons";
+import { site } from "@/content/site";
+
+/*
+ * Shared parts of every enquiry form on the plum panels (homepage, class pages,
+ * Daycare; Contact and Admissions in Phase 5).
+ *
+ * States: idle → sending → sent | failed | too many tries (SECURITY-PROMPT §3).
+ * Validates on submit, then on blur/change once a submit has been tried.
+ * Posts JSON to our own /api/enquiry; the browser never talks to FormSubmit.
+ * On error: a summary (role=alert), a message under each field, focus moves to
+ * the first wrong field and it shakes once (2px, 200ms; none with reduced motion).
+ */
+export type Status = "idle" | "sending" | "sent" | "failed" | "limited";
+
+export const fieldClass =
+  "w-full rounded-[16px] border-2 border-transparent bg-white px-4 py-3.5 text-[17px] text-ink outline-none " +
+  "focus:border-coral aria-invalid:border-peach";
+
+export const labelClass = "grid content-start gap-1.5 text-[15px] font-semibold";
+
+type Options<F extends string> = {
+  /** Field names in the order they appear (summary order, first error to focus). */
+  fieldOrder: readonly F[];
+  /** Reads the form into the JSON body sent to /api/enquiry. */
+  read: (form: HTMLFormElement, startedAt: number) => Record<string, unknown>;
+  schema: z.ZodType;
+};
+
+export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: Options<F>) {
+  const [status, setStatus] = useState<Status>("idle");
+  const [errors, setErrors] = useState<Partial<Record<F, string>>>({});
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const startedAt = useRef(0);
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  const sending = status === "sending";
+
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    if (status === "sent") doneRef.current?.focus();
+  }, [status]);
+
+  function validate(form: HTMLFormElement) {
+    const result = schema.safeParse(read(form, startedAt.current));
+    const errs: Partial<Record<F, string>> = {};
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        const key = issue.path[0];
+        if (typeof key === "string" && (fieldOrder as readonly string[]).includes(key)) {
+          errs[key as F] ??= issue.message;
+        }
+      }
+    }
+    return { ok: result.success, errs };
+  }
+
+  function focusFirstError(errs: Partial<Record<F, string>>) {
+    const first = fieldOrder.find((k) => errs[k]);
+    if (!first || !formRef.current) return;
+    const el = formRef.current.elements.namedItem(first);
+    if (el instanceof HTMLElement) {
+      el.focus();
+      el.classList.remove("field-shake");
+      void el.offsetWidth; // restart the one-off shake
+      el.classList.add("field-shake");
+    }
+  }
+
+  function revalidate() {
+    if (!tried || !formRef.current) return;
+    setErrors(validate(formRef.current).errs);
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending || !formRef.current) return;
+    setTried(true);
+    const { ok, errs } = validate(formRef.current);
+    setErrors(errs);
+    if (!ok) {
+      focusFirstError(errs);
+      return;
+    }
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(read(formRef.current, startedAt.current)),
+      });
+      if (res.status === 429) return setStatus("limited");
+      const body: unknown = await res.json().catch(() => null);
+      const sent = res.ok && typeof body === "object" && body !== null && (body as { ok?: unknown }).ok === true;
+      // Phase 7: fire the GA `generate_lead` event here, only on success and only with consent.
+      setStatus(sent ? "sent" : "failed");
+    } catch {
+      setStatus("failed");
+    }
+  }
+
+  const errorList = fieldOrder.filter((k) => errors[k]);
+
+  return { status, errors, errorList, sending, formRef, doneRef, onSubmit, revalidate };
+}
+
+/** Ids for a field's error message, so inputs can point at it with aria-describedby. */
+export function errorIds(prefix: string) {
+  return {
+    errId: (k: string) => `${prefix}-${k}-error`,
+    summaryId: `${prefix}-summary`,
+  };
+}
+
+export function ErrorSummary<F extends string>({
+  id,
+  list,
+  errors,
+  labels,
+}: {
+  id: string;
+  list: readonly F[];
+  errors: Partial<Record<F, string>>;
+  labels: Record<F, string>;
+}) {
+  if (list.length === 0) return null;
+  return (
+    <div id={id} role="alert" className="rounded-[16px] bg-white/10 px-4 py-3 text-[15px] text-white">
+      <strong className="block">Please fix {list.length === 1 ? "1 thing" : `${list.length} things`}</strong>
+      <ul className="m-0 mt-1 list-disc pl-5 text-on-dark">
+        {list.map((k) => (
+          <li key={k}>
+            {labels[k]}: {errors[k]}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <span id={id} className="text-sm font-medium text-peach">
+      {message}
+    </span>
+  );
+}
+
+/** Honeypot: hidden from people and assistive tech; bots fill it in. */
+export function Honeypot() {
+  return (
+    <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <label>
+        Leave this empty
+        <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </label>
+    </div>
+  );
+}
+
+/** Consent tick (SECURITY-PROMPT draft wording; awaiting the client's approval). */
+export function ConsentField({
+  error,
+  errId,
+  onChange,
+}: {
+  error?: string;
+  errId: string;
+  onChange: () => void;
+}) {
+  return (
+    <div className="mt-1 grid gap-1.5">
+      <label className="flex items-start gap-3 text-[15px] leading-snug text-on-dark">
+        <input
+          name="consent"
+          type="checkbox"
+          required
+          className="mt-0.5 size-5 flex-none accent-coral"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errId : undefined}
+          onChange={onChange}
+        />
+        <span>
+          I’m the parent or guardian. Brain Yoga Classes may contact me by phone, WhatsApp or email about this request.
+          See our{" "}
+          <Link href="/privacy" className="font-semibold text-white underline underline-offset-2 hover:text-white">
+            privacy notice
+          </Link>
+          .
+        </span>
+      </label>
+      <FieldError id={errId} message={error} />
+    </div>
+  );
+}
+
+/** "Didn't send" / "Too many tries" box, with WhatsApp and call as a way out. */
+export function SendProblem({ status }: { status: Status }) {
+  if (status !== "failed" && status !== "limited") return null;
+  return (
+    <div role="alert" className="rounded-[16px] bg-white px-4 py-3.5 text-[15px] leading-normal text-ink">
+      {status === "failed" ? (
+        <>
+          <strong className="block text-base">Your request didn’t send</strong>
+          Check your internet connection and try again, or reach us directly.
+        </>
+      ) : (
+        <strong className="block text-base">Too many tries. Please wait a few minutes, or message us on WhatsApp.</strong>
+      )}
+      <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a
+          href={site.whatsappHref}
+          className="inline-flex min-h-(--tap) items-center gap-2 rounded-pill bg-whatsapp px-4 font-semibold text-white no-underline hover:text-white"
+        >
+          <WhatsAppIcon size={18} /> WhatsApp us
+        </a>
+        <a href={site.phoneHref} className="font-semibold">
+          Or call {site.phoneDisplay}
+        </a>
+      </span>
+    </div>
+  );
+}
+
+/** Coral submit pill: locks and shows a spinner while sending. */
+export function SubmitButton({
+  status,
+  idle,
+  busy,
+}: {
+  status: Status;
+  idle: string;
+  busy: string;
+}) {
+  const sending = status === "sending";
+  return (
+    <button
+      type="submit"
+      disabled={sending}
+      aria-disabled={sending}
+      className="group mt-2 inline-flex min-h-(--tap) cursor-pointer items-center justify-between gap-3 rounded-pill border-0 bg-coral py-2.5 pr-2.5 pl-6 text-[17px] font-bold text-ink transition-transform duration-200 ease-soft hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-wait disabled:opacity-90 motion-reduce:hover:translate-y-0"
+    >
+      {sending ? busy : status === "failed" ? "Try again" : idle}
+      <span className="grid size-[38px] flex-none place-items-center rounded-pill bg-ink text-white transition-transform duration-200 ease-soft group-hover:rotate-45">
+        {sending ? (
+          <span aria-hidden="true" className="size-4 animate-spin rounded-pill border-2 border-white/40 border-t-white" />
+        ) : (
+          <ArrowUpRight size={16} />
+        )}
+      </span>
+    </button>
+  );
+}

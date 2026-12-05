@@ -66,3 +66,60 @@ export const demoSchema = z
 
 export type DemoInput = z.input<typeof demoSchema>;
 export type DemoFieldName = "Parent_Name" | "WhatsApp_Number" | "Child_Age" | "consent";
+
+/*
+ * Class-page and Daycare demo request ("Book a free Abacus demo", "Book a visit
+ * to our daycare"). The program is fixed by the page and sent as a hidden field;
+ * the server checks it against this list and checks the age against that
+ * program's range (the ranges drawn on each page's form), so a request can't
+ * claim a program or age the page doesn't offer.
+ */
+export const programAgeRanges = {
+  abacus: [4, 10],
+  vedic: [12, 60],
+  hindi: [5, 80],
+  handwriting: [5, 18],
+  speaking: [6, 18],
+  tuition: [5, 16],
+  english: [6, 18],
+  art: [5, 18],
+  personality: [6, 18],
+  calligraphy: [7, 18],
+  daycare: [2, 14],
+} as const satisfies Record<string, readonly [number, number]>;
+
+export type ProgramKey = keyof typeof programAgeRanges;
+const programKeys = Object.keys(programAgeRanges) as [ProgramKey, ...ProgramKey[]];
+
+export const preferredTimes = ["Any time", "Morning", "Afternoon", "Evening", "Weekend"] as const;
+
+export const programKey = z.enum(programKeys);
+
+export function ageMessage(min: number, max: number): string {
+  return `Enter an age between ${min} and ${max}.`;
+}
+
+/**
+ * The schema for one program's form. Built per program (rather than one schema
+ * with a cross-field check) so an out-of-range age is reported together with
+ * any other field errors. The server reads `Program` with `programKey` first,
+ * then parses the whole body with this.
+ */
+export function classDemoSchemaFor(program: ProgramKey) {
+  const [min, max] = programAgeRanges[program];
+  const age = ageMessage(min, max);
+  return z
+    .object({
+      form: z.literal("class-demo"),
+      Program: z.literal(program),
+      Parent_Name: personName,
+      WhatsApp_Number: mobile,
+      Child_Age: z.coerce.number({ error: age }).int(age).min(min, age).max(max, age),
+      Preferred_Time: z.enum(preferredTimes),
+      consent: z.literal(true, { error: messages.consent }),
+      ...antiBot,
+    })
+    .strict();
+}
+
+export type ClassDemoInput = z.input<ReturnType<typeof classDemoSchemaFor>>;
