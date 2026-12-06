@@ -328,6 +328,13 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     background (up to 25 s) and logs the late result. See SECURITY.md row 9.
   - **Spam:** can't be fixed in code (FormSubmit sends from its own servers). The fix is a one-time Gmail filter in the
     centre's inbox, "Never send it to Spam"; steps in SECURITY.md's owner checklist.
+- **Fix, 6 Dec 2026: forms failed on brainyogaclassesnew.vercel.app.** Every form showed "Your request didn’t send".
+  Cause: `/api/enquiry` only accepted requests from brainyogaclassroom.in, www, `VERCEL_URL` (the deployment's unique
+  URL) and `VERCEL_BRANCH_URL`. The project's production address, `brainyogaclassesnew.vercel.app`, is a third Vercel
+  address (`VERCEL_PROJECT_PRODUCTION_URL`) and wasn't in the list, so the Origin check refused every form with 403
+  before anything was sent. Found by sending an invalid request from the live page: 403 before validation, with BotID's
+  challenge loading normally. Fix: `VERCEL_PROJECT_PRODUCTION_URL` added to the allowed list (it's set by Vercel and is
+  always this project's own address). The API test now checks that address gets 200 and a lookalike gets 403.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank

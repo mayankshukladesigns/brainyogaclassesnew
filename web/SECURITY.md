@@ -116,7 +116,7 @@ Every form posts JSON to `POST /api/enquiry` (`src/app/api/enquiry/route.ts`). N
 
 | Order | Check | Fails with |
 |---|---|---|
-| 1 | `Origin` is brainyogaclassroom.in, www, `https://$VERCEL_URL`, `https://$VERCEL_BRANCH_URL` (and `http://localhost:3000` only off Vercel) | 403 |
+| 1 | `Origin` is brainyogaclassroom.in, www, `https://$VERCEL_URL`, `https://$VERCEL_BRANCH_URL`, `https://$VERCEL_PROJECT_PRODUCTION_URL` (and `http://localhost:3000` only off Vercel) | 403 |
 | 2 | `Content-Type: application/json` | 400 |
 | 3 | Body ≤ 8 KB (`Content-Length` and a capped stream read) | 413 |
 | 4 | Body is valid UTF-8 | 400 |
@@ -308,7 +308,7 @@ Hardening:
 | Unknown page | 404 with `noindex` |
 | `/about.html`, `/abacus-classes.html`, `/blog-remove-fear-of-maths.html`, `/contact.html`, `/index.html`, `/index` | 308 to the clean URL; no open redirect |
 | `robots.txt`, `sitemap.xml`, `security.txt` | served; `Disallow: /api/`; security.txt has `Contact` and an unexpired `Expires` |
-| API suite (`scripts/test-enquiry-api.mjs`, run by `tests/api.spec.ts`) | all cases pass (table in "Test results" above: valid 200; invalid/unknown key/script/`"><img onerror>`/`\r\nBcc:` 400 with no echo; wrong Origin 403; >8 KB 413; GET 405; honeypot/too fast 200 and not forwarded; FormSubmit error 502; slow FormSubmit 202 and still forwarded) |
+| API suite (`scripts/test-enquiry-api.mjs`, run by `tests/api.spec.ts`) | all cases pass (table in "Test results" above: valid 200; invalid/unknown key/script/`"><img onerror>`/`\r\nBcc:` 400 with no echo; Vercel production address 200, lookalike and wrong Origin 403; >8 KB 413; GET 405; honeypot/too fast 200 and not forwarded; FormSubmit error 502; slow FormSubmit 202 and still forwarded) |
 | Client secret scan | 457 files, nothing found |
 | Media metadata | 0 photos with EXIF/XMP/IPTC, 0 videos with metadata |
 

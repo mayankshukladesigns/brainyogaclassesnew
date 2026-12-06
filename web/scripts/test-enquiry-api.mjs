@@ -5,7 +5,8 @@
  *
  * 1. npm run build
  * 2. Start the site with the mock endpoint (PowerShell):
- *      $env:FORMSUBMIT_ENDPOINT="http://localhost:4010/ajax/test"; npm run start
+ *      $env:FORMSUBMIT_ENDPOINT="http://localhost:4010/ajax/test"
+ *      $env:VERCEL_PROJECT_PRODUCTION_URL="brainyogaclassesnew.vercel.app"; npm run start
  * 3. node scripts/test-enquiry-api.mjs
  *
  * The BotID "bot" case needs a second run of the site with BOTID_DEV_BYPASS=BAD-BOT
@@ -122,6 +123,9 @@ if (botRun) {
   await run("not JSON", null, { raw: "Parent_Name=Asha" }, 400, { forwarded: false });
   await run("wrong content type", valid.demo, { type: "text/plain" }, 400, { forwarded: false });
 
+  // Vercel's production address (VERCEL_PROJECT_PRODUCTION_URL, set by playwright.config.ts). 403 here was the 6 Dec bug.
+  await run("Vercel production address as Origin", valid.demo, { origin: "https://brainyogaclassesnew.vercel.app" }, 200, { forwarded: true });
+  await run("lookalike of the production address", valid.demo, { origin: "https://brainyogaclassesnew.vercel.app.evil.example" }, 403, { forwarded: false });
   await run("wrong Origin", valid.demo, { origin: "https://evil.example" }, 403, { forwarded: false });
   await run("no Origin", valid.demo, { origin: null }, 403, { forwarded: false });
   await run("body over 8 KB", { ...valid.demo, website: "x".repeat(9000) }, {}, 413, { forwarded: false });

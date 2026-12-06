@@ -38,6 +38,8 @@ export default defineConfig({
       PORT: String(PORT),
       // The API test (tests/api.spec.ts) runs its own mock FormSubmit here.
       FORMSUBMIT_ENDPOINT: "http://localhost:4010/ajax/test",
+      // What Vercel sets on a deploy; the API test checks forms from that address are accepted.
+      VERCEL_PROJECT_PRODUCTION_URL: "brainyogaclassesnew.vercel.app",
     },
   },
 });

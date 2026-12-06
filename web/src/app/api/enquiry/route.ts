@@ -93,10 +93,25 @@ async function deliver(endpoint: string, data: Enquiry): Promise<Delivery> {
   }
 }
 
+/*
+ * The sites a form may be sent from. Vercel gives every deployment three of its own addresses,
+ * all set by Vercel (not by us) and all pointing at this same project:
+ *   VERCEL_URL                     this deployment's unique URL (…-abc123-team.vercel.app)
+ *   VERCEL_BRANCH_URL              the git branch's URL (…-git-branch-team.vercel.app)
+ *   VERCEL_PROJECT_PRODUCTION_URL  the project's production address (brainyogaclassesnew.vercel.app
+ *                                  now, the custom domain once one is added)
+ * The production address was missing until 6 Dec 2026, so every form on
+ * brainyogaclassesnew.vercel.app got 403 "bad-origin" and showed "Your request didn't send".
+ */
 function allowedOrigins(): Set<string> {
   const set = new Set([SITE_ORIGIN, "https://www.brainyogaclassroom.in"]);
-  if (process.env.VERCEL_URL) set.add(`https://${process.env.VERCEL_URL}`);
-  if (process.env.VERCEL_BRANCH_URL) set.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  for (const host of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    if (host) set.add(`https://${host}`);
+  }
   // Local only (never on a Vercel deployment): `next dev` and `next start` tests.
   if (!onVercel) set.add("http://localhost:3000");
   return set;
