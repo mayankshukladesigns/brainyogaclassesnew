@@ -48,19 +48,20 @@ function BellIcon() {
 
 function NotifyButton({ status }: { status: Status }) {
   const sending = status === "sending";
+  const locked = sending || status === "pending";
   return (
     <button
       type="submit"
-      disabled={sending}
-      aria-disabled={sending}
-      className="inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-pill border-0 bg-coral px-6 text-[17px] font-bold text-ink transition-transform duration-200 ease-soft hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-wait motion-reduce:hover:translate-y-0"
+      disabled={locked}
+      aria-disabled={locked}
+      className={`inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-pill border-0 bg-coral px-6 text-[17px] font-bold text-ink transition-transform duration-200 ease-soft hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:hover:translate-y-0 ${sending ? "disabled:cursor-wait" : "disabled:cursor-default"}`}
     >
       {sending ? (
         <span aria-hidden="true" className="size-4 animate-spin rounded-pill border-2 border-ink/30 border-t-ink" />
       ) : (
         <BellIcon />
       )}
-      {sending ? "Sending…" : status === "failed" ? "Try again" : "Notify me"}
+      {sending ? "Sending…" : status === "pending" ? "Sent" : status === "failed" ? "Try again" : "Notify me"}
     </button>
   );
 }

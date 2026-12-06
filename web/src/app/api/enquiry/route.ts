@@ -1,6 +1,6 @@
 import "server-only";
 import { checkBotId } from "botid/server";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { site } from "@/content/site";
 import { buildMail } from "@/lib/enquiry-mail";
 import { enquirySchema, type Enquiry } from "@/lib/enquiry-schema";
@@ -16,7 +16,12 @@ import { enquirySchema, type Enquiry } from "@/lib/enquiry-schema";
  *   4. The body matches one strict schema (else 400, never echoing input)
  *   5. Honeypot empty and the form took ≥ 3 s (else 200 and nothing is sent)
  * Then the email is built on the server and forwarded through FormSubmit to the
- * centre's Gmail (CENTRE_ENDPOINT below), with an 8-second timeout (502 on any failure).
+ * centre's Gmail (CENTRE_ENDPOINT below). 200 when FormSubmit confirms, 502 when it fails.
+ * The visitor waits at most 8 s: if FormSubmit hasn't answered by then, the reply is 202
+ * (accepted, still sending) and the server keeps waiting in the background, up to 25 s,
+ * and logs the late result. A slow FormSubmit usually still delivers (tested 6 Dec 2026),
+ * so the form says "on its way, no need to send again" rather than an error that makes
+ * parents send twice.
  *
  * Responses are only { ok: true } or { ok: false }. Logs carry the form type,
  * the outcome and the time taken: never names, numbers, ages, emails or IPs.
@@ -25,17 +30,25 @@ import { enquirySchema, type Enquiry } from "@/lib/enquiry-schema";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/** Room for the background wait (UPSTREAM_GIVE_UP_MS) after the visitor has had a reply. */
+export const maxDuration = 30;
 
 const MAX_BYTES = 8 * 1024;
 const MIN_FILL_MS = 3000;
-const UPSTREAM_TIMEOUT_MS = 8000;
+/** The longest a visitor waits for FormSubmit before getting the 202 "on its way" reply. */
+const VISITOR_WAIT_MS = 8000;
+/** The longest the server waits for FormSubmit in total, in the background after VISITOR_WAIT_MS. */
+const UPSTREAM_GIVE_UP_MS = 25_000;
 const SITE_ORIGIN = "https://brainyogaclassroom.in";
 
 /** True on Vercel (preview or production). Locally (`next dev` / `next start`) it is false. */
 const onVercel = process.env.VERCEL === "1";
 
+type Delivery = "sent" | "upstream-error" | "upstream-timeout";
+
 type Outcome =
-  | "sent"
+  | Delivery
+  | "pending"
   | "trap"
   | "bad-origin"
   | "bad-type"
@@ -44,13 +57,40 @@ type Outcome =
   | "invalid"
   | "bot"
   | "botid-error"
-  | "not-configured"
-  | "upstream-error"
-  | "upstream-timeout";
+  | "not-configured";
+
+function log(outcome: Outcome | `late-${Delivery}`, form: Enquiry["form"] | "unknown", started: number) {
+  console.info(JSON.stringify({ event: "enquiry", form, outcome, ms: Date.now() - started }));
+}
 
 function reply(ok: boolean, status: number, outcome: Outcome, form: Enquiry["form"] | "unknown", started: number) {
-  console.info(JSON.stringify({ event: "enquiry", form, outcome, ms: Date.now() - started }));
+  log(outcome, form, started);
   return NextResponse.json({ ok }, { status });
+}
+
+/** Posts the email to FormSubmit and reports how it went. Never throws. */
+async function deliver(endpoint: string, data: Enquiry): Promise<Delivery> {
+  try {
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Origin: SITE_ORIGIN,
+        Referer: `${SITE_ORIGIN}/`,
+      },
+      body: JSON.stringify(buildMail(data)),
+      signal: AbortSignal.timeout(UPSTREAM_GIVE_UP_MS),
+      redirect: "error",
+      cache: "no-store",
+    });
+    const body: unknown = await upstream.json().catch(() => null);
+    const success = (body as { success?: unknown } | null)?.success;
+    return upstream.ok && (success === true || success === "true") ? "sent" : "upstream-error";
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    return timedOut ? "upstream-timeout" : "upstream-error";
+  }
 }
 
 function allowedOrigins(): Set<string> {
@@ -167,29 +207,21 @@ export async function POST(request: Request) {
   // 6–7. Build the email on the server and forward it
   const endpoint = formSubmitEndpoint();
   if (!endpoint) return reply(false, 502, "not-configured", data.form, started);
-  try {
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Origin: SITE_ORIGIN,
-        Referer: `${SITE_ORIGIN}/`,
-      },
-      body: JSON.stringify(buildMail(data)),
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      redirect: "error",
-      cache: "no-store",
-    });
-    const body: unknown = await upstream.json().catch(() => null);
-    const success = (body as { success?: unknown } | null)?.success;
-    if (!upstream.ok || (success !== true && success !== "true")) {
-      return reply(false, 502, "upstream-error", data.form, started);
-    }
-  } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-    return reply(false, 502, timedOut ? "upstream-timeout" : "upstream-error", data.form, started);
-  }
 
-  return reply(true, 200, "sent", data.form, started);
+  const delivery = deliver(endpoint, data);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const visitorWait = new Promise<"slow">((resolve) => {
+    timer = setTimeout(() => resolve("slow"), VISITOR_WAIT_MS);
+  });
+  const first = await Promise.race([delivery, visitorWait]);
+  clearTimeout(timer);
+
+  if (first === "slow") {
+    // Keep waiting after the reply (Vercel keeps the function alive for `after`), and log the result.
+    after(async () => log(`late-${await delivery}`, data.form, started));
+    return reply(true, 202, "pending", data.form, started);
+  }
+  return first === "sent"
+    ? reply(true, 200, "sent", data.form, started)
+    : reply(false, 502, first, data.form, started);
 }

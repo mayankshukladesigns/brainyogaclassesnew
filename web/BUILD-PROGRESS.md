@@ -322,8 +322,12 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
   - **Every form goes to brainyogaclassroom@gmail.com.** All six forms post to `/api/enquiry`, which now always forwards
     to FormSubmit for `site.email` on Vercel. No env var is needed or can redirect it (see SECURITY.md, "Delivery is pinned").
   - **Delivery tested:** one real test enquiry reached the centre's Gmail on 6 Dec, in Spam. FormSubmit replied after the
-    8-second limit, so the form showed its failure message even though the email arrived. The limit stays at 8 s
-    (Mayank's call); see SECURITY.md for the duplicate risk and the "Not spam" step.
+    8-second limit, so the form showed its failure message even though the email arrived.
+  - **No more duplicates from a slow FormSubmit:** the visitor still waits at most 8 s, but then gets a 202 and an
+    "on its way, no need to send it again" message with the button locked, while the server keeps waiting in the
+    background (up to 25 s) and logs the late result. See SECURITY.md row 9.
+  - **Spam:** can't be fixed in code (FormSubmit sends from its own servers). The fix is a one-time Gmail filter in the
+    centre's inbox, "Never send it to Spam"; steps in SECURITY.md's owner checklist.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank

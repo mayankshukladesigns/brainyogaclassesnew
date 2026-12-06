@@ -138,7 +138,9 @@ if (botRun) {
   const failed = await run("FormSubmit error", valid.demo, {}, 502);
   if (failed.text.includes("secret")) fail("upstream text leaked");
   mode = "slow";
-  await run("FormSubmit timeout (8 s)", valid.demo, {}, 502);
+  // FormSubmit answers after 9.5 s: the visitor gets 202 at 8 s and the email still goes out.
+  const slow = await run("slow FormSubmit: 202 at 8 s, still forwarded", valid.demo, {}, 202, { forwarded: true });
+  if (slow.text !== '{"ok":true}') fail("slow FormSubmit reply body");
   mode = "ok";
 }
 

@@ -124,7 +124,7 @@ Every form posts JSON to `POST /api/enquiry` (`src/app/api/enquiry/route.ts`). N
 | 6 | JSON parses and matches the zod union (strict; free text has no `<`, `>` or control characters) | 400 |
 | 7 | Honeypot empty and form open ≥ 3 s | 200 `{ok:true}`, **not forwarded** |
 | 8 | Destination: on Vercel always the centre's Gmail (`CENTRE_ENDPOINT`); locally only a localhost mock or that same URL | 502 if neither |
-| 9 | FormSubmit answers `success` within 8 s (no redirects followed) | 502 |
+| 9 | FormSubmit answers `success` (no redirects followed) | 200; 502 on error. No answer in 8 s: **202** `{ok:true}`, the server keeps waiting up to 25 s in `after()` and logs `late-…` |
 
 - The email to the centre is built on the server (`src/lib/enquiry-mail.ts`, `server-only`): fixed `_template`, `_captcha`,
   `_subject`; `_replyto` only from a validated email; honeypot and timing never forwarded.
@@ -140,10 +140,18 @@ Every form posts JSON to `POST /api/enquiry` (`src/app/api/enquiry/route.ts`). N
   real test. Anything else (e.g. another FormSubmit alias) is refused with 502 and nothing is sent; checked 6 Dec.
   Unset locally means nothing is sent, so running the site on a laptop never emails the centre.
 - **Real delivery tested 6 Dec 2026:** one demo enquiry ("Website Test - please ignore") sent from a local build reached
-  brainyogaclassroom@gmail.com, in the **Spam** folder. FormSubmit took longer than the 8-second limit to answer, so the
-  route logged `upstream-timeout` and showed the failure message, though the email had arrived. Mayank chose to keep 8 s.
-  Known effect: on a slow FormSubmit reply a parent may see the WhatsApp fallback and send twice, so the centre can get
-  an occasional duplicate. Mark FormSubmit emails "Not spam" in Gmail so enquiries land in the inbox.
+  brainyogaclassroom@gmail.com, in the **Spam** folder. FormSubmit took longer than 8 s to answer, so the route (as it was
+  then) logged `upstream-timeout` and showed the failure message, though the email had arrived.
+- **Slow FormSubmit no longer causes duplicates (6 Dec 2026).** The visitor still waits at most 8 s (Mayank's call), but
+  the server no longer gives up at 8 s: it answers 202 and keeps waiting in the background (`after()`, up to 25 s,
+  `maxDuration = 30`). The form then shows "Your request is on its way… no need to send it again" (a status box, not an
+  error) with WhatsApp and call links, and its button is locked as "Request sent". The late result is logged as
+  `late-sent`, `late-upstream-error` or `late-upstream-timeout`; search the Vercel logs for `late-upstream` to find any
+  that didn't arrive.
+- **Spam:** FormSubmit sends from its own servers, so Gmail may file enquiries as spam, and nothing in the site's code can
+  stop that. The fix is a Gmail filter in the centre's inbox that never sends FormSubmit emails to Spam (steps in the
+  owner checklist). Fully avoiding it would mean replacing FormSubmit with a provider that sends from
+  brainyogaclassroom.in with SPF/DKIM DNS records; that needs a new account and domain DNS changes, so it isn't done.
 - **BotID:** client `initBotId` in `src/instrumentation-client.ts`, only in builds made on Vercel. Locally the server check
   runs in development mode; `BOTID_DEV_BYPASS=BAD-BOT` simulates a bot (used by `test-enquiry-api.mjs --bot`). On Vercel
   the challenge is served from the site’s own origin (no `withBotId` wrapper needed, CSP `'self'` covers it). **Check on
@@ -163,8 +171,8 @@ The `vercel firewall` CLI can add the same rule; its exact flags were not checke
 admission, workshop notify. Rejected: missing field, invalid mobile, age outside the program’s range, unknown program,
 unknown key, `_subject` from the user, consent false, unknown form, unknown workshop, `<script>` in a name, attribute
 injection in school, header injection in name and in email, not JSON, wrong content type, wrong Origin, no Origin, body
-over 8 KB, GET. Also: `GET /api/health`, honeypot filled and sent under 3 s (200, not forwarded), FormSubmit error and
-timeout (502). `--bot` run with `BOTID_DEV_BYPASS=BAD-BOT`: "BotID says bot" → 403.
+over 8 KB, GET. Also: `GET /api/health`, honeypot filled and sent under 3 s (200, not forwarded), FormSubmit error
+(502), and (since 6 Dec) a FormSubmit that answers after 9.5 s (202 at 8 s, email still forwarded). `--bot` run with `BOTID_DEV_BYPASS=BAD-BOT`: "BotID says bot" → 403.
 
 ## MDX (blog articles)
 
@@ -300,11 +308,12 @@ Hardening:
 | Unknown page | 404 with `noindex` |
 | `/about.html`, `/abacus-classes.html`, `/blog-remove-fear-of-maths.html`, `/contact.html`, `/index.html`, `/index` | 308 to the clean URL; no open redirect |
 | `robots.txt`, `sitemap.xml`, `security.txt` | served; `Disallow: /api/`; security.txt has `Contact` and an unexpired `Expires` |
-| API suite (`scripts/test-enquiry-api.mjs`, run by `tests/api.spec.ts`) | all cases pass (table in "Test results" above: valid 200; invalid/unknown key/script/`"><img onerror>`/`\r\nBcc:` 400 with no echo; wrong Origin 403; >8 KB 413; GET 405; honeypot/too fast 200 and not forwarded; FormSubmit error and timeout 502) |
+| API suite (`scripts/test-enquiry-api.mjs`, run by `tests/api.spec.ts`) | all cases pass (table in "Test results" above: valid 200; invalid/unknown key/script/`"><img onerror>`/`\r\nBcc:` 400 with no echo; wrong Origin 403; >8 KB 413; GET 405; honeypot/too fast 200 and not forwarded; FormSubmit error 502; slow FormSubmit 202 and still forwarded) |
 | Client secret scan | 457 files, nothing found |
 | Media metadata | 0 photos with EXIF/XMP/IPTC, 0 videos with metadata |
 
-The UI side of a FormSubmit timeout (failed state with the WhatsApp button) was checked by hand in Phase 4.
+The UI side of a FormSubmit failure (failed state with the WhatsApp button) was checked by hand in Phase 4, and the
+"on its way" state for a slow FormSubmit (202) on 6 Dec.
 
 ## `security.txt`
 
@@ -385,8 +394,12 @@ Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need
 
 **FormSubmit and content**
 - [ ] After the first Vercel deploy, send one test from each form and check each arrives in brainyogaclassroom@gmail.com.
-  If FormSubmit sends an activation email instead, click it once in that inbox. Check Spam too: the 6 Dec test landed
-  there. Mark it "Not spam" (or add a Gmail filter for FormSubmit with "Never send it to Spam").
+  If FormSubmit sends an activation email instead, click it once in that inbox. Check Spam too: the 6 Dec test landed there.
+- [ ] **Stop enquiries going to Spam (Gmail filter, one time, in brainyogaclassroom@gmail.com on a computer):** open the
+  FormSubmit test email in Spam → click **Not spam** → with it open, ⋮ (More) → **Filter messages like this** (this fills in
+  FormSubmit's real sender address) → **Create filter** → tick **Never send it to Spam** (and **Always mark it as important**,
+  optionally **Apply the label** "Website enquiries") → **Create filter**. Then send one test from a form and confirm it
+  lands in the Inbox.
 - [ ] The client confirms written parental consent for every child shown in photos and videos; remove any without it.
 - [ ] The client (and ideally a lawyer) approves the privacy notice, the consent wording and the plain "how long we keep it" wording.
 

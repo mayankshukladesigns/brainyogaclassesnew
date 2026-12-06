@@ -11,13 +11,15 @@ import { trackEvent } from "@/lib/analytics";
  * Shared parts of every enquiry form on the plum panels (homepage, class pages,
  * Daycare; Contact and Admissions in Phase 5).
  *
- * States: idle → sending → sent | failed | too many tries (SECURITY-PROMPT §3).
+ * States: idle → sending → sent | pending | failed | too many tries (SECURITY-PROMPT §3).
+ * "pending" is the server's 202: FormSubmit was slow, the server is still sending. The form
+ * says so and locks the button, so a parent doesn't send the same request twice.
  * Validates on submit, then on blur/change once a submit has been tried.
  * Posts JSON to our own /api/enquiry; the browser never talks to FormSubmit.
  * On error: a summary (role=alert), a message under each field, focus moves to
  * the first wrong field and it shakes once (2px, 200ms; none with reduced motion).
  */
-export type Status = "idle" | "sending" | "sent" | "failed" | "limited";
+export type Status = "idle" | "sending" | "sent" | "pending" | "failed" | "limited";
 
 export const fieldClass =
   "w-full rounded-[16px] border-2 border-transparent bg-white px-4 py-3.5 text-[17px] text-ink outline-none " +
@@ -117,7 +119,7 @@ export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: O
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending || !formRef.current) return;
+    if (sending || status === "pending" || !formRef.current) return;
     setTried(true);
     scope.current = null;
     const { ok, errs } = validate(formRef.current);
@@ -144,7 +146,7 @@ export function useEnquiryForm<F extends string>({ fieldOrder, read, schema }: O
           program: typeof body.Program === "string" ? body.Program : undefined,
         });
       }
-      setStatus(sent ? "sent" : "failed");
+      setStatus(sent ? (res.status === 202 ? "pending" : "sent") : "failed");
     } catch {
       setStatus("failed");
     }
@@ -259,7 +261,10 @@ export function ConsentField({
   );
 }
 
-/** "Didn't send" / "Too many tries" box, with WhatsApp and call as a way out. */
+/**
+ * "Didn't send" / "Too many tries" box, with WhatsApp and call as a way out.
+ * For "pending" (slow FormSubmit) it is a calm status box instead: the request is on its way.
+ */
 export function SendProblem({
   status,
   tone = "dark",
@@ -273,13 +278,18 @@ export function SendProblem({
   text?: string;
   waLabel?: string;
 }) {
-  if (status !== "failed" && status !== "limited") return null;
+  if (status !== "failed" && status !== "limited" && status !== "pending") return null;
+  const pending = status === "pending";
+  const bg = tone === "light" ? (pending ? "bg-lavender-tint" : "bg-error-bg") : "bg-white";
   return (
-    <div
-      role="alert"
-      className={`rounded-[16px] px-4 py-3.5 text-[15px] leading-normal text-ink ${tone === "light" ? "bg-error-bg" : "bg-white"}`}
-    >
-      {status === "failed" ? (
+    <div role={pending ? "status" : "alert"} className={`rounded-[16px] px-4 py-3.5 text-[15px] leading-normal text-ink ${bg}`}>
+      {pending ? (
+        <>
+          <strong className="block text-base">Your request is on its way</strong>
+          It’s taking a little longer than usual to reach us, so there’s no need to send it again. If you don’t hear
+          from us soon, message us on WhatsApp.
+        </>
+      ) : status === "failed" ? (
         <>
           <strong className="block text-base">{title}</strong>
           {text}
@@ -302,7 +312,7 @@ export function SendProblem({
   );
 }
 
-/** Coral submit pill: locks and shows a spinner while sending. */
+/** Coral submit pill: locks and shows a spinner while sending; stays locked once the request is on its way. */
 export function SubmitButton({
   status,
   idle,
@@ -313,14 +323,15 @@ export function SubmitButton({
   busy: string;
 }) {
   const sending = status === "sending";
+  const locked = sending || status === "pending";
   return (
     <button
       type="submit"
-      disabled={sending}
-      aria-disabled={sending}
-      className="group mt-2 inline-flex min-h-(--tap) cursor-pointer items-center justify-between gap-3 rounded-pill border-0 bg-coral py-2.5 pr-2.5 pl-6 text-[17px] font-bold text-ink transition-transform duration-200 ease-soft hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-wait disabled:opacity-90 motion-reduce:hover:translate-y-0"
+      disabled={locked}
+      aria-disabled={locked}
+      className={`group mt-2 inline-flex min-h-(--tap) cursor-pointer items-center justify-between gap-3 rounded-pill border-0 bg-coral py-2.5 pr-2.5 pl-6 text-[17px] font-bold text-ink transition-transform duration-200 ease-soft hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-90 motion-reduce:hover:translate-y-0 ${sending ? "disabled:cursor-wait" : "disabled:cursor-default"}`}
     >
-      {sending ? busy : status === "failed" ? "Try again" : idle}
+      {sending ? busy : status === "pending" ? "Request sent" : status === "failed" ? "Try again" : idle}
       <span className="grid size-[38px] flex-none place-items-center rounded-pill bg-ink text-white transition-transform duration-200 ease-soft group-hover:rotate-45">
         {sending ? (
           <span aria-hidden="true" className="size-4 animate-spin rounded-pill border-2 border-white/40 border-t-white" />
