@@ -315,6 +315,12 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     cards, and as `datePublished` in the Article JSON-LD. Change them in `src/content/blogs.ts` if the client knows the real ones.
   - **About:** the "…story telling sessions with Akbar, Hitler and our great Indian freedom fighters…" sentence is
     removed from the first "Why choose us?" reason; the rest of that reason is unchanged.
+- **Mayank's changes, 6 Dec 2026** (second round):
+  - **Founder name is now Sumaan Gupta** (was Sumaan Rastogi) everywhere in the site, including image alt text and the
+    privacy notice. The founder photo is renamed `founder-sumaan-gupta.webp`. Not changed: `public/Brochure.pdf`
+    (the client's PDF still says Rastogi), the live `website/` and the `design-handoff/` sources. CLAUDE.md is updated.
+  - **Every form goes to brainyogaclassroom@gmail.com.** All six forms post to `/api/enquiry`, which now always forwards
+    to FormSubmit for `site.email` on Vercel. No env var is needed or can redirect it (see SECURITY.md, "Delivery is pinned").
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank

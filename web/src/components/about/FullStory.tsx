@@ -78,7 +78,7 @@ export function FullStory() {
             {paras(fullStory.story)}
             <Chapter n={2} title="Our ideology" />
             {paras(fullStory.ideology)}
-            <Chapter n={3} title="Meet the founder: Sumaan Rastogi" />
+            <Chapter n={3} title="Meet the founder: Sumaan Gupta" />
             {paras(fullStory.founder)}
             <Chapter n={4} title="Why choose us?" />
             {paras(fullStory.why)}

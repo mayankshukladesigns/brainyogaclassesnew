@@ -6,7 +6,7 @@ export const site = {
   name: "Brain Yoga Classes",
   url: "https://brainyogaclassroom.in",
   locale: "en_IN",
-  founder: "Sumaan Rastogi",
+  founder: "Sumaan Gupta",
   phoneDisplay: "+91 98184 23645",
   phoneHref: "tel:+919818423645",
   whatsappHref: "https://wa.me/919818423645",

@@ -123,15 +123,22 @@ Every form posts JSON to `POST /api/enquiry` (`src/app/api/enquiry/route.ts`). N
 | 5 | BotID `checkBotId()` says human | 403 (502 if BotID throws: fail closed) |
 | 6 | JSON parses and matches the zod union (strict; free text has no `<`, `>` or control characters) | 400 |
 | 7 | Honeypot empty and form open ≥ 3 s | 200 `{ok:true}`, **not forwarded** |
-| 8 | `FORMSUBMIT_ENDPOINT` matches `^https://formsubmit\.co/ajax/[A-Za-z0-9]+$` | 502 |
+| 8 | Destination: on Vercel always the centre's Gmail (`CENTRE_ENDPOINT`); locally only a localhost mock or that same URL | 502 if neither |
 | 9 | FormSubmit answers `success` within 8 s (no redirects followed) | 502 |
 
 - The email to the centre is built on the server (`src/lib/enquiry-mail.ts`, `server-only`): fixed `_template`, `_captcha`,
   `_subject`; `_replyto` only from a validated email; honeypot and timing never forwarded.
 - Logs: one line per request, `{"event":"enquiry","form":…,"outcome":…,"ms":…}`. No names, numbers or emails (checked by
   grepping the server log after the test run).
-- `FORMSUBMIT_ENDPOINT` is a Vercel environment variable (Production + Preview), never in the repo. Use the FormSubmit
-  random-string endpoint, not the email address.
+- **Delivery is pinned (changed 6 Dec 2026 at Mayank's request).** Every form goes to `https://formsubmit.co/ajax/` +
+  `site.email` (brainyogaclassroom@gmail.com), set in `src/app/api/enquiry/route.ts`. On Vercel no environment variable
+  can change it, so a wrong or missing value can't lose or redirect enquiries. This replaces the earlier plan of a
+  secret FormSubmit alias in `FORMSUBMIT_ENDPOINT`. The alias only hides the address from people who read the page
+  source, and here only the server ever sees the URL. The address is public anyway (contact page, footer, JSON-LD),
+  and the build scan shows the URL is in a server chunk only, never in a file the browser downloads.
+- `FORMSUBMIT_ENDPOINT` is now **local only**: a localhost mock for the tests, or the centre URL itself for a deliberate
+  real test. Anything else (e.g. another FormSubmit alias) is refused with 502 and nothing is sent; checked 6 Dec.
+  Unset locally means nothing is sent, so running the site on a laptop never emails the centre.
 - **BotID:** client `initBotId` in `src/instrumentation-client.ts`, only in builds made on Vercel. Locally the server check
   runs in development mode; `BOTID_DEV_BYPASS=BAD-BOT` simulates a bot (used by `test-enquiry-api.mjs --bot`). On Vercel
   the challenge is served from the site’s own origin (no `withBotId` wrapper needed, CSP `'self'` covers it). **Check on
@@ -244,7 +251,7 @@ either is ever imported into browser code (it would carry the FormSubmit logic a
 ## Secrets (§5)
 
 - `.gitignore` (repo root and `web/`) covers `.env*` except `.env.example`, `.vercel`, `site/`, `AUDIT.md`, `_server-info/`.
-  `web/.env.example` has names only: `FORMSUBMIT_ENDPOINT` (server, secret), `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_SITE_URL`.
+  `web/.env.example` has names only: `FORMSUBMIT_ENDPOINT` (local tests only), `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_SITE_URL`.
 - **Client bundle scan:** `scripts/check-client-secrets.mjs` (`npm run check:secrets`, runs in CI after the build) reads
   every file a browser can download (`.next/static`, the prerendered HTML/RSC, `public/`) and looks for the value of every
   server env var that is set, any FormSubmit endpoint or alias (`formsubmit.co/ajax/<id>` or `formsubmit.co/<email>`), and
@@ -314,7 +321,8 @@ where it goes. The live site needs `'unsafe-inline'` scripts too (inline scripts
 1. **Install the 15 Dec 2026 Next.js 16.5.x security release** (and `@next/mdx`, `eslint-config-next` to match). It is an
    urgent patch, so it may skip the age gate: `npm install next@<patched> --min-release-age=0 --save-exact`, then record it
    here, confirm `npm ci` still installs from the lockfile, and re-run everything in "Tests" (the CSP decision included).
-2. Set `FORMSUBMIT_ENDPOINT` (Sensitive) and `NEXT_PUBLIC_GA_ID` in Vercel; check the first preview for CSP errors (BotID).
+2. Set `NEXT_PUBLIC_GA_ID` in Vercel (no form setting is needed); check the first preview for CSP errors (BotID), then
+   send one test from each form (contact demo, a class demo, admissions, workshops) and check they arrive in the Gmail.
 3. Add the Firewall rate-limit rule (Mayank's OK first).
 4. Work through the owner checklist below.
 
@@ -322,7 +330,7 @@ where it goes. The live site needs `'unsafe-inline'` scripts too (inline scripts
 
 1. Use Vercel Instant Rollback to go back to the last good deployment.
 2. Turn on Attack Challenge Mode if the site is being flooded.
-3. Rotate the FormSubmit alias, the env vars and the account passwords.
+3. Rotate the env vars and the account passwords.
 4. Check the Gmail forwarding rules and the DNS records.
 5. If parents' data may have leaked, tell the client the same day. The DPDP Rules require telling the affected people and
    the Data Protection Board, so the client should take legal advice.
@@ -357,7 +365,7 @@ Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need
 **Vercel**
 - [ ] **Plan:** Vercel's Hobby plan is for personal, non-commercial use only. A business website needs Pro; the client decides.
 - [ ] Node.js 26.x, install command `npm ci`.
-- [ ] Env vars set: `FORMSUBMIT_ENDPOINT` marked Sensitive, with separate Preview and Production values.
+- [ ] Env vars set: `NEXT_PUBLIC_GA_ID`. `FORMSUBMIT_ENDPOINT` is not needed on Vercel (forms are pinned to the centre's Gmail).
 - [ ] Deployment Protection on for previews (Vercel Authentication), and Git fork protection on.
 - [ ] Firewall: the `/api/enquiry` rate-limit rule from `SECURITY.md`. Know where Attack Challenge Mode is for emergencies.
 - [ ] AI crawlers stay allowed, because the site wants AI-search visibility.
@@ -371,7 +379,8 @@ Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need
 - [ ] Watch `vercel/next.js` → Custom → Security alerts.
 
 **FormSubmit and content**
-- [ ] Confirm the FormSubmit email once, and put the alias it sends into the Vercel env var.
+- [ ] After the first Vercel deploy, send one test from each form and check each arrives in brainyogaclassroom@gmail.com.
+  If FormSubmit sends an activation email instead, click it once in that inbox.
 - [ ] The client confirms written parental consent for every child shown in photos and videos; remove any without it.
 - [ ] The client (and ideally a lawyer) approves the privacy notice, the consent wording and the plain "how long we keep it" wording.
 

@@ -11,13 +11,13 @@ export const photos = {
     src: "/images/hero-founder-with-students.webp",
     width: 1448,
     height: 1086,
-    alt: "Sumaan Rastogi with her students at Brain Yoga Classes",
+    alt: "Sumaan Gupta with her students at Brain Yoga Classes",
   },
   founder: {
-    src: "/images/founder-sumaan-rastogi.webp",
+    src: "/images/founder-sumaan-gupta.webp",
     width: 700,
     height: 700,
-    alt: "Sumaan Rastogi, founder of Brain Yoga Classes",
+    alt: "Sumaan Gupta, founder of Brain Yoga Classes",
   },
   classroom1: {
     src: "/images/classroom-1.webp",
@@ -29,7 +29,7 @@ export const photos = {
     src: "/images/gallery/founder-with-students-1.webp",
     width: 960,
     height: 720,
-    alt: "Sumaan Rastogi taking a selfie with her students",
+    alt: "Sumaan Gupta taking a selfie with her students",
   },
   achievers: {
     src: "/images/gallery/olympiad-achievers.webp",

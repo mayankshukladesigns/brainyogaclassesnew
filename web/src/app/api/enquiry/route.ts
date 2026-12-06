@@ -1,6 +1,7 @@
 import "server-only";
 import { checkBotId } from "botid/server";
 import { NextResponse } from "next/server";
+import { site } from "@/content/site";
 import { buildMail } from "@/lib/enquiry-mail";
 import { enquirySchema, type Enquiry } from "@/lib/enquiry-schema";
 
@@ -14,8 +15,8 @@ import { enquirySchema, type Enquiry } from "@/lib/enquiry-schema";
  *   3. Vercel BotID says human (else 403)
  *   4. The body matches one strict schema (else 400, never echoing input)
  *   5. Honeypot empty and the form took ≥ 3 s (else 200 and nothing is sent)
- * Then the email is built on the server and forwarded to the FormSubmit alias
- * in FORMSUBMIT_ENDPOINT, with an 8-second timeout (502 on any failure).
+ * Then the email is built on the server and forwarded through FormSubmit to the
+ * centre's Gmail (CENTRE_ENDPOINT below), with an 8-second timeout (502 on any failure).
  *
  * Responses are only { ok: true } or { ok: false }. Logs carry the form type,
  * the outcome and the time taken: never names, numbers, ages, emails or IPs.
@@ -90,13 +91,25 @@ async function readCapped(request: Request): Promise<string | "too-large" | "bad
   }
 }
 
-/** The FormSubmit alias URL, checked so a mistyped env var can't send data elsewhere. */
+/**
+ * Every form (demo, class demo, admission, workshop notify) is delivered to the centre's
+ * Gmail, `site.email` (brainyogaclassroom@gmail.com), through FormSubmit. Pinned in code so no
+ * environment variable can send enquiries anywhere else. The address is already public
+ * (contact page, footer, JSON-LD), and only this server ever sees this URL.
+ */
+const CENTRE_ENDPOINT = `https://formsubmit.co/ajax/${site.email}`;
+
+/**
+ * On Vercel (preview and production): always CENTRE_ENDPOINT, whatever the env says.
+ * Locally: only FORMSUBMIT_ENDPOINT set to a localhost mock (the tests) or to CENTRE_ENDPOINT
+ * itself (a deliberate real test). Unset locally means nothing is sent, so running the site
+ * on a laptop never emails the centre by accident.
+ */
 function formSubmitEndpoint(): string | null {
+  if (onVercel) return CENTRE_ENDPOINT;
   const value = process.env.FORMSUBMIT_ENDPOINT?.trim();
-  if (!value) return null;
-  if (/^https:\/\/formsubmit\.co\/ajax\/[A-Za-z0-9]+$/.test(value)) return value;
-  // A local mock for tests, never on a Vercel deployment.
-  if (!onVercel && /^http:\/\/(localhost|127\.0\.0\.1):\d+\/[\w/-]*$/.test(value)) return value;
+  if (value === CENTRE_ENDPOINT) return value;
+  if (value && /^http:\/\/(localhost|127\.0\.0\.1):\d+\/[\w/-]*$/.test(value)) return value;
   return null;
 }
 

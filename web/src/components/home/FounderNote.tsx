@@ -41,7 +41,7 @@ export function FounderNote() {
               Brain Yoga, we teach slowly, correctly and with discipline so that learning stays for life.
             </p>
             <p className="m-0 text-right font-hand text-[25px] leading-10 text-focus max-sm:text-[22px]">
-              — Sumaan Rastogi
+              — Sumaan Gupta
             </p>
           </div>
           <p className="mt-7 mb-0 max-w-[560px] text-lg leading-[1.6] text-text">

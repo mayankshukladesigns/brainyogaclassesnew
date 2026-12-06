@@ -60,7 +60,7 @@ export default function AboutPage() {
                     “The best learning happens when children don’t even realize they’re being taught.”
                   </p>
                 </blockquote>
-                <figcaption className="mt-2 text-base text-text">Sumaan Rastogi, Founder</figcaption>
+                <figcaption className="mt-2 text-base text-text">Sumaan Gupta, Founder</figcaption>
               </figure>
             </div>
             <div className="relative h-[500px] max-md:mx-auto max-md:h-[460px] max-md:w-full max-md:max-w-[480px] max-sm:h-[380px]">
@@ -106,7 +106,7 @@ export default function AboutPage() {
               <span className="font-hand text-[25px] leading-[1.3] text-butter">
                 Why do children study every day, yet stay confused, distracted and afraid of learning?
               </span>
-              <span className="text-[14.5px] text-on-dark">Sumaan Rastogi, our founder</span>
+              <span className="text-[14.5px] text-on-dark">Sumaan Gupta, our founder</span>
             </li>
             <li aria-hidden="true" className="grid place-items-center max-md:h-12 max-md:rotate-90">
               <StoryArrow />
@@ -219,7 +219,7 @@ export default function AboutPage() {
           <div className="min-w-0">
             <p className="mt-0 mb-1 text-[17px] text-text">Meet the founder</p>
             <h2 id="founder-h" className={h2}>
-              Sumaan Rastogi
+              Sumaan Gupta
             </h2>
             <p className="mt-3 mb-6 max-w-[600px] text-[19px] leading-normal text-[#3E3352] max-sm:text-lg">
               More than two decades of teaching students of every age and level taught her one thing: every child needs a

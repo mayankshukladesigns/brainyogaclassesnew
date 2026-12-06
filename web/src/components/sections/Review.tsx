@@ -6,7 +6,7 @@ import { beadBg, beadRing, tintBg, type BeadColour } from "@/content/classes";
  * corner as the "tail") with five plum stars, then who said it.
  * `initials` adds the round initials bead used on class pages.
  * `tail="right"` flips the flat corner and right-aligns the caption (homepage).
- * The founder is always "Sumaan Rastogi" / "Sumaan ma’am" in quotes.
+ * The founder is always "Sumaan Gupta" / "Sumaan ma’am" in quotes.
  */
 type ReviewProps = {
   quote: string;
