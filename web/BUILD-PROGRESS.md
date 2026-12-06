@@ -321,6 +321,9 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     (the client's PDF still says Rastogi), the live `website/` and the `design-handoff/` sources. CLAUDE.md is updated.
   - **Every form goes to brainyogaclassroom@gmail.com.** All six forms post to `/api/enquiry`, which now always forwards
     to FormSubmit for `site.email` on Vercel. No env var is needed or can redirect it (see SECURITY.md, "Delivery is pinned").
+  - **Delivery tested:** one real test enquiry reached the centre's Gmail on 6 Dec, in Spam. FormSubmit replied after the
+    8-second limit, so the form showed its failure message even though the email arrived. The limit stays at 8 s
+    (Mayank's call); see SECURITY.md for the duplicate risk and the "Not spam" step.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank

@@ -139,6 +139,11 @@ Every form posts JSON to `POST /api/enquiry` (`src/app/api/enquiry/route.ts`). N
 - `FORMSUBMIT_ENDPOINT` is now **local only**: a localhost mock for the tests, or the centre URL itself for a deliberate
   real test. Anything else (e.g. another FormSubmit alias) is refused with 502 and nothing is sent; checked 6 Dec.
   Unset locally means nothing is sent, so running the site on a laptop never emails the centre.
+- **Real delivery tested 6 Dec 2026:** one demo enquiry ("Website Test - please ignore") sent from a local build reached
+  brainyogaclassroom@gmail.com, in the **Spam** folder. FormSubmit took longer than the 8-second limit to answer, so the
+  route logged `upstream-timeout` and showed the failure message, though the email had arrived. Mayank chose to keep 8 s.
+  Known effect: on a slow FormSubmit reply a parent may see the WhatsApp fallback and send twice, so the centre can get
+  an occasional duplicate. Mark FormSubmit emails "Not spam" in Gmail so enquiries land in the inbox.
 - **BotID:** client `initBotId` in `src/instrumentation-client.ts`, only in builds made on Vercel. Locally the server check
   runs in development mode; `BOTID_DEV_BYPASS=BAD-BOT` simulates a bot (used by `test-enquiry-api.mjs --bot`). On Vercel
   the challenge is served from the site’s own origin (no `withBotId` wrapper needed, CSP `'self'` covers it). **Check on
@@ -380,7 +385,8 @@ Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need
 
 **FormSubmit and content**
 - [ ] After the first Vercel deploy, send one test from each form and check each arrives in brainyogaclassroom@gmail.com.
-  If FormSubmit sends an activation email instead, click it once in that inbox.
+  If FormSubmit sends an activation email instead, click it once in that inbox. Check Spam too: the 6 Dec test landed
+  there. Mark it "Not spam" (or add a Gmail filter for FormSubmit with "Never send it to Spam").
 - [ ] The client confirms written parental consent for every child shown in photos and videos; remove any without it.
 - [ ] The client (and ideally a lawyer) approves the privacy notice, the consent wording and the plain "how long we keep it" wording.
 
