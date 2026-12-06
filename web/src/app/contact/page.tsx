@@ -8,6 +8,7 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { Section } from "@/components/sections/Section";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { GhostButton } from "@/components/ui/GhostButton";
+import { Hours } from "@/components/ui/Hours";
 import { PillButton } from "@/components/ui/PillButton";
 import { SocialRow } from "@/components/ui/SocialRow";
 import { site } from "@/content/site";
@@ -155,7 +156,10 @@ export default function ContactPage() {
               Uttar Pradesh - 201003, India
             </address>
             <p className="mt-0 mb-6 text-base text-text">
-              Centre hours: <span className="font-bold text-placeholder-flag">[HOURS TO CONFIRM]</span>
+              Centre hours:{" "}
+              <strong>
+                <Hours withClosed />
+              </strong>
             </p>
             <div className="flex flex-wrap gap-3">
               <PillButton href={site.mapsHref}>Open in Google Maps</PillButton>

@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { RelatedClassCard } from "@/components/sections/RelatedClassCard";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
-import { blogPosts, type BlogPost } from "@/content/blogs";
+import { blogPosts, formatPostDate, type BlogPost } from "@/content/blogs";
 import { tintBg } from "@/content/classes";
 import { site } from "@/content/site";
 import { articleLd } from "@/lib/seo";
@@ -32,7 +32,9 @@ export function ArticleLayout({ post, children }: { post: BlogPost; children: Re
           />
           <div className="grid grid-cols-[1.5fr_1fr] items-center gap-12 max-md:grid-cols-1 max-md:gap-8">
             <div>
-              <p className="mt-0 mb-3.5 text-base text-muted">{post.readMinutes} min read</p>
+              <p className="mt-0 mb-3.5 text-base text-muted">
+                <time dateTime={post.published}>{formatPostDate(post.published)}</time> · {post.readMinutes} min read
+              </p>
               <h1 className="m-0 text-[56px] leading-[1.06] font-extrabold tracking-[-1.6px] text-balance max-md:text-[42px] max-md:tracking-[-1.2px] max-sm:text-[34px] max-sm:tracking-[-0.8px]">
                 {post.h1}
               </h1>
@@ -147,7 +149,7 @@ export function ArticleLayout({ post, children }: { post: BlogPost; children: Re
           ))}
         </ul>
       </Section>
-      <JsonLd data={articleLd({ headline: post.h1, description: post.excerpt, path: `/${post.slug}` })} />
+      <JsonLd data={articleLd({ headline: post.h1, description: post.excerpt, path: `/${post.slug}`, published: post.published })} />
     </PageTransition>
   );
 }

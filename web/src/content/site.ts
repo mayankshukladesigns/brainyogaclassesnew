@@ -23,6 +23,16 @@ export const site = {
   geo: { latitude: 28.6773121, longitude: 77.4194098 },
   mapsHref: "https://maps.app.goo.gl/bH7ZdZABk1bosk6B9",
   brochureHref: "/Brochure.pdf",
+  /** Centre hours from the client (Google Business Profile, 6 Dec 2026). Sunday closed. */
+  hours: {
+    /** Shown as separate unbreakable pieces (see <Hours>), so a line never breaks inside one. */
+    open: ["Mon–Fri 2–7:30 pm", "Sat 12–7 pm"],
+    closed: "Sunday closed",
+    schema: [
+      { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "14:00", closes: "19:30" },
+      { days: ["Saturday"], opens: "12:00", closes: "19:00" },
+    ],
+  },
   socials: [
     { name: "Instagram", href: "https://www.instagram.com/the.brainyoga" },
     { name: "Facebook", href: "https://www.facebook.com/share/1BLQqWdBDm/" },

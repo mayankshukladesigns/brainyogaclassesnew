@@ -1,17 +1,20 @@
+import type { ReactNode } from "react";
 import { Review } from "@/components/sections/Review";
-import { TIMINGS_PLACEHOLDER, type ClassPage } from "@/content/class-pages";
+import type { ClassPage } from "@/content/class-pages";
 import { getClass, tintBg } from "@/content/classes";
+import { Hours } from "@/components/ui/Hours";
 
 /*
  * "Course details" table (the second and last place a fee may appear) beside
  * either a parent review or, for classes without one, "Inside a class".
- * Batch timings are not confirmed yet, so they show the visible placeholder.
+ * Batch timings per class aren't known, so the last row gives the centre hours;
+ * the FAQ explains that parents pick a batch that fits around school.
  */
 const insideBead = ["bg-coral", "bg-lavender", "bg-mint", "bg-butter"] as const;
 
 export function ClassDetails({ page }: { page: ClassPage }) {
   const c = getClass(page.key);
-  const rows = [...page.details, { label: "Batch timings", value: TIMINGS_PLACEHOLDER }];
+  const rows: { label: string; value: ReactNode }[] = [...page.details, { label: "Centre hours", value: <Hours /> }];
   return (
     <section className="px-(--gutter) pb-(--section-y) max-md:pb-20">
       <div className="mx-auto grid max-w-site grid-cols-2 items-start gap-10 max-md:grid-cols-1">
@@ -27,7 +30,7 @@ export function ClassDetails({ page }: { page: ClassPage }) {
                     <th scope="row" className="w-[44%] py-4 pr-3 text-left align-top font-medium text-muted">
                       {row.label}
                     </th>
-                    <td className={`py-4 font-bold ${row.value.startsWith("[") ? "text-placeholder-flag" : ""}`}>{row.value}</td>
+                    <td className={`py-4 font-bold ${typeof row.value === "string" && row.value.startsWith("[") ? "text-placeholder-flag" : ""}`}>{row.value}</td>
                   </tr>
                 );
               })}

@@ -12,7 +12,7 @@ import { photos, type Photo } from "./images";
  *
  * PRICES: these pages are the ONLY place fees may appear (ticket strip,
  * "Course details", meta description). Never copy a fee anywhere else.
- * Unknown values stay as visible placeholders: "[TIMINGS TO CONFIRM]".
+ * The "Course details" table ends with the centre hours (src/content/site.ts).
  */
 
 export type Faq = { q: string; a: string };
@@ -812,5 +812,3 @@ export function doodlesFor(key: ClassKey): "words" | "form" | "maths" {
   return "maths";
 }
 
-/** Rows of the "Course details" table: the class's details + the timings placeholder. */
-export const TIMINGS_PLACEHOLDER = "[TIMINGS TO CONFIRM]";

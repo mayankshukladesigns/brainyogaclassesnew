@@ -95,7 +95,7 @@ export default function Styleguide() {
             { label: "Classes", value: "I to X" },
             { label: "Subjects", value: "All major subjects" },
             { label: "Batch", value: "1 teacher : 5 kids" },
-            { label: "Batch timings", value: "[TIMINGS TO CONFIRM]" },
+            { label: "Batch timings", value: "[TO CONFIRM]" },
           ]}
         />
 

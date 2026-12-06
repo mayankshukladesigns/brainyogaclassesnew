@@ -210,8 +210,9 @@ pages parses as JSON, and none contains a price.
 ## Privacy notice
 
 `/privacy` (MDX, `src/content/privacy.mdx`) is a **draft for the client and their lawyer**. It names Vercel (hosting,
-BotID), FormSubmit → the centre's Gmail, Google Maps (IP on load) and Google Analytics (only with consent). Placeholders:
-`[RETENTION PERIOD TO CONFIRM]`, `[ANALYTICS RETENTION TO CONFIRM]`.
+BotID), FormSubmit → the centre's Gmail, Google Maps (IP on load) and Google Analytics (only with consent). At the client's
+request (6 Dec 2026) "How long we keep it" is one plain sentence with no fixed period: form emails are kept only as long as
+needed to help, then deleted. Set GA4 data retention to 2 months when the property is created.
 
 ## Audit tools (not in the project)
 
@@ -336,7 +337,7 @@ Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need
 - [ ] Gmail `brainyogaclassroom@gmail.com` (it now holds every lead):
   - recovery phone and email belong to the client;
   - forwarding rules, filters and connected third-party apps reviewed, because attackers add forwarding rules to steal leads;
-  - a plan for deleting old enquiries once the retention period is agreed.
+  - a habit of deleting old enquiry emails once they're no longer needed (the privacy notice promises this).
 - [ ] All passwords live in a password manager and are never shared over WhatsApp.
 
 **Domain and DNS (GoDaddy)**
@@ -372,7 +373,7 @@ Copied from SECURITY-PROMPT.md. Claude Code has not done any of these; they need
 **FormSubmit and content**
 - [ ] Confirm the FormSubmit email once, and put the alias it sends into the Vercel env var.
 - [ ] The client confirms written parental consent for every child shown in photos and videos; remove any without it.
-- [ ] The client (and ideally a lawyer) approves the privacy notice, the consent wording and the retention period.
+- [ ] The client (and ideally a lawyer) approves the privacy notice, the consent wording and the plain "how long we keep it" wording.
 
 **After launch**
 - [ ] Uptime monitor on `/` and `/api/health`.

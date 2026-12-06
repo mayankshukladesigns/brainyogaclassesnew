@@ -3,6 +3,8 @@
  * src/content/blog/; the header text, card text, contents list and related classes live
  * here. Generated from the live pages by the Phase 6 content script; read times are the
  * design's (words / 200, rounded). URLs are the live ones (/blog-…).
+ * Publish dates: the live articles show none, so these are assumed dates agreed
+ * with Mayank on 6 Dec 2026 (newest first, all before the live-site backup).
  */
 import { pageMetadata } from "@/lib/seo";
 import type { BeadColour, ClassKey } from "./classes";
@@ -21,6 +23,8 @@ export type BlogPost = {
   lede: string;
   colour: BeadColour;
   readMinutes: number;
+  /** Publish date, YYYY-MM-DD (assumed, see above). */
+  published: string;
   toc: readonly { id: string; text: string }[];
   related: readonly ClassKey[];
 };
@@ -36,6 +40,7 @@ export const blogPosts: readonly BlogPost[] = [
     lede: "Does your child study but forget everything the next day? Do they revise again and again but still struggle to recall during tests? Do you feel they understand concepts but cannot remember them at the right time?",
     colour: "lavender",
     readMinutes: 4,
+    published: "2026-11-04",
     toc: [
       { id: "why-do-children-forget-what-they-study", text: "Why do children forget what they study?" },
       { id: "is-repeated-studying-enough-to-improve-memory", text: "Is repeated studying enough to improve memory?" },
@@ -59,6 +64,7 @@ export const blogPosts: readonly BlogPost[] = [
     lede: "Is your child unable to sit in one place for long? Do they start studying but get distracted within minutes? Do they forget what they just learnt or lose interest halfway?",
     colour: "butter",
     readMinutes: 4,
+    published: "2026-10-14",
     toc: [
       { id: "why-do-children-struggle-with-focus-today", text: "Why do children struggle with focus today?" },
       { id: "is-it-really-a-problem-or-just-a-habit", text: "Is it really a problem or just a habit?" },
@@ -81,6 +87,7 @@ export const blogPosts: readonly BlogPost[] = [
     lede: "Does your child avoid maths practice or take too long to solve even simple sums? Do they get stuck in steps and lose interest halfway? Do you notice hesitation the moment numbers get bigger?",
     colour: "coral",
     readMinutes: 4,
+    published: "2026-09-23",
     toc: [
       { id: "why-do-children-start-feeling-uncomfortable-with", text: "Why do children start feeling uncomfortable with maths?" },
       { id: "what-actually-makes-maths-feel-difficult", text: "What actually makes maths feel difficult?" },
@@ -103,6 +110,7 @@ export const blogPosts: readonly BlogPost[] = [
     lede: "You’ve probably seen this at home. Your child understands English, follows instructions, and manages written work well. But when it comes to speaking, they hesitate or avoid it. This creates confusion because the learning looks complete but the result is not visible in communication. The gap is not about intelligence or effort. It is about how the language is being used.",
     colour: "mint",
     readMinutes: 3,
+    published: "2026-09-02",
     toc: [
       { id: "was-my-child-ever-taught-how-to-actually-speak-e", text: "Was my child ever taught how to actually speak English?" },
       { id: "why-does-my-child-think-so-much-before-speaking", text: "Why does my child think so much before speaking?" },
@@ -132,4 +140,12 @@ export const blogsMeta = {
 export function articleMetadata(key: BlogKey) {
   const p = getPost(key);
   return pageMetadata({ title: p.title, description: p.excerpt, path: `/${p.slug}`, type: "article" });
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/** "2026-11-04" → "4 Nov 2026". Done by hand so server and browser always agree (no time zones). */
+export function formatPostDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
 }

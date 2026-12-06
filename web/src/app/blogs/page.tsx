@@ -6,7 +6,7 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { Section } from "@/components/sections/Section";
 import { GhostButton } from "@/components/ui/GhostButton";
 import { PillButton } from "@/components/ui/PillButton";
-import { blogPosts, blogsMeta } from "@/content/blogs";
+import { blogPosts, blogsMeta, formatPostDate } from "@/content/blogs";
 import { pageMetadata } from "@/lib/seo";
 
 /*
@@ -47,7 +47,9 @@ export default function BlogsPage() {
               className="min-h-[380px] border-r-3 border-ink max-md:min-h-[260px] max-md:border-r-0 max-md:border-b-3"
             />
             <span className="grid content-center gap-3.5 px-11 pt-11 pb-10 max-md:p-7 max-sm:p-6">
-              <span className="text-base text-muted">{first.readMinutes} min read</span>
+              <span className="text-base text-muted">
+                <time dateTime={first.published}>{formatPostDate(first.published)}</time> · {first.readMinutes} min read
+              </span>
               <strong className="text-[40px] leading-[1.08] tracking-[-1px] max-md:text-[32px] max-sm:text-[28px]">
                 {first.card}
               </strong>
@@ -74,7 +76,9 @@ export default function BlogsPage() {
               >
                 <BlogArt post={o} className="h-full" />
                 <span className="grid content-start gap-2.5 px-[26px] pt-6 pb-7 max-sm:px-5">
-                  <span className="text-[15px] text-muted">{o.readMinutes} min read</span>
+                  <span className="text-[15px] text-muted">
+                    <time dateTime={o.published}>{formatPostDate(o.published)}</time> · {o.readMinutes} min read
+                  </span>
                   <strong className="text-[25px] leading-[1.15] tracking-[-0.5px]">{o.card}</strong>
                   <span className="text-[16.5px] leading-[1.55] text-text">{o.excerpt}</span>
                   <span className={`mt-1 text-base ${readLink}`}>Read article</span>

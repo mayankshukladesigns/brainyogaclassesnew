@@ -136,7 +136,7 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
 - [x] `src/lib/seo.ts`: `pageMetadata()` gives every page its title, live description, canonical, Open Graph (`en_IN`, site
       name, the live share image `/images/og-image.jpg` 1200 × 630) and a Twitter large card. All pages use it.
 - [x] JSON-LD (`JsonLd` component, no `dangerouslySetInnerHTML`): `EducationalOrganization` + `LocalBusiness` on every page
-      (name, address, phone, email, geo and map from the live site, founder, socials; no opening hours); `BreadcrumbList`
+      (name, address, phone, email, geo and map from the live site, founder, socials; opening hours added 6 Dec); `BreadcrumbList`
       from the same items as the visible breadcrumbs; `FAQPage` wherever FAQs show (home, programs, 10 class pages,
       daycare, admissions, FAQs); `Course` on class pages (no price); `Article` on the 4 posts (no dates, question 16).
 - [x] `sitemap.ts` (the 24 live URLs + `/privacy`) and `robots.ts` (allow all, disallow `/api/`, sitemap link).
@@ -277,7 +277,8 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     demo schema (the drawing says 4–18). The header CTA on `/about` goes to `#book`.
   - The hero quote is a `<figure>` with `<figcaption>` (a `<footer>` inside it showed up as a second page footer landmark).
   - About stats (1:5, 25+, 500+, 10+) are the figures on the live homepage.
-  - The full live About text is kept inside "Read our full story", including the "Why choose us?" reasons (see question 15).
+  - The full live About text is kept inside "Read our full story", including the "Why choose us?" reasons, except the
+    line naming Akbar, Hitler and others (removed 6 Dec, question 15).
 - **Phase 7 decisions:**
   - Two design colours changed for WCAG AA text contrast: `--red-ink` #D2552E → #B54421 (Kalam notes at 21px were 4.13:1
     on white and ~3.4:1 on tints; now ≥ 4.5:1 on every tint) and `--whatsapp` #2E9E6B → #238155 (white button labels were
@@ -301,6 +302,19 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
   - The `.html` redirects answer 308 without the security headers. A body-less redirect doesn't need them.
   - §8 asked for a pull request on the live site's repo. That repo is the old one I must not touch, and the new repo
     doesn't contain `website/`, so it is a tested proposal in a folder instead.
+- **Client answers, 6 Dec 2026** (after Phase 8):
+  - **Centre hours:** Mon–Fri 2–7:30 pm, Sat 12–7 pm, Sunday closed (from the client's Google Business Profile).
+    One source, `site.hours` in `src/content/site.ts`, shown compactly in three places only: the "Visit us" line on
+    /contact (with "Sunday closed"), the last row of every class page's "Course details" table ("Centre hours", replacing
+    the `[TIMINGS TO CONFIRM]` row), and `openingHoursSpecification` in the organisation JSON-LD. Not in the header,
+    footer or home page. `<Hours>` (`src/components/ui/Hours.tsx`) keeps each day group on one line at 360px.
+  - **Privacy notice, "How long we keep it":** the two retention placeholders are gone. Now one plain sentence: form
+    details reach the centre by email, are kept only as long as needed to help, then deleted. No Google Analytics period.
+  - **Blog dates (assumed):** memory 4 Nov 2026, concentration 14 Oct, maths 23 Sep, English 2 Sep (newest first, all
+    before the live-site backup of 17 Nov). Shown as "4 Nov 2026 · 4 min read" on the article header and the /blogs
+    cards, and as `datePublished` in the Article JSON-LD. Change them in `src/content/blogs.ts` if the client knows the real ones.
+  - **About:** the "…story telling sessions with Akbar, Hitler and our great Indian freedom fighters…" sentence is
+    removed from the first "Why choose us?" reason; the rest of that reason is unchanged.
 - Breakpoints: Tailwind `max-*` variants are `width < N`, the design's CSS is `max-width: N` (≤). 1px difference at exactly 560/900/1100/1180/1240.
 
 ## Questions for Mayank
@@ -316,9 +330,10 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
    is new wording (not on the states boards).
 7. Hindi (5–80) and Vedic Maths (12–60) accept adult ages, as drawn, but the field is labelled "Child’s age". Should
    adults be able to book these demos, and should the label change for them?
-8. Batch timings on all 10 class pages show `[TIMINGS TO CONFIRM]`. Please send the real timings for each class.
+8. ~~Batch timings~~ 6 Dec: class pages now show the centre hours instead. If each class gets its own batch times later,
+   they replace the "Centre hours" row in `ClassDetails.tsx`.
 9. The Abacus registration fee (₹750, one time) appears only on the Abacus page, as drawn. Do other classes have one?
-10. Centre hours on `/contact` show `[HOURS TO CONFIRM]`. What are the opening hours?
+10. ~~Centre hours~~ 6 Dec: Mon–Fri 2–7:30 pm, Sat 12–7 pm, Sunday closed.
 11. Please confirm the map pin (River Heights Society, Raj Nagar Extension) is the right place.
 12. The 5 gallery videos carry a C2PA "Content Credentials" label saying they were provided through Claude. It holds no
     personal data and was left in place, but the client may prefer re-exported originals without it.
@@ -326,13 +341,12 @@ The Next.js app lives in `web/` (Vercel Root Directory = `web`). Never push to t
     reminders by hand when workshops open?
 14. After the first Vercel preview deploy, check that BotID loads with no CSP errors and that the Firewall rate-limit
     rule is in place (see SECURITY.md). I won’t add Firewall rules without your OK.
-15. The live About "Why choose us?" text (kept word for word in "Read our full story") names Akbar, Hitler and others as
-    examples. Should that line stay on the new site?
-16. Blog publish dates: the live articles show none. Phase 7's Article structured data works best with a date. What
-    dates should we use, or should we leave them out?
-17. `/privacy` is a draft. Please have the client (and ideally their lawyer) review it, and fill in how long form emails
-    are kept (`[RETENTION PERIOD TO CONFIRM]`) and the Google Analytics data retention (`[ANALYTICS RETENTION TO CONFIRM]`).
-    It also says "We don’t use your details for advertising, and we don’t sell them." Please confirm that's true.
+15. ~~Akbar/Hitler line~~ 6 Dec: removed.
+16. ~~Blog dates~~ 6 Dec: assumed dates (see "Client answers"). Replace them if the client knows the real ones.
+17. `/privacy` is a draft. Please have the client (and ideally their lawyer) review it. The retention placeholders were
+    replaced on 6 Dec with one plain sentence ("only as long as we need them to help you, then delete them"). Set the
+    Google Analytics data retention to the shortest option (2 months) when the GA4 property is created. It also says
+    "We don’t use your details for advertising, and we don’t sell them." Please confirm that's true.
 18. Google Analytics: please create the GA4 property (or share the existing ID) and set `NEXT_PUBLIC_GA_ID` in Vercel.
     Until then the site has no analytics, no consent card and no "Cookie choices" link.
 19. Two colours were darkened for contrast (red notes and the WhatsApp green, see Phase 7 decisions). OK?

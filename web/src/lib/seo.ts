@@ -9,7 +9,7 @@ import { site } from "@/content/site";
  * canonical, Open Graph (en_IN, site name, image) and Twitter card.
  *
  * Facts in the JSON-LD come only from the live site (website/index.html JSON-LD)
- * and src/content/site.ts. No opening hours (not confirmed) and no prices.
+ * and src/content/site.ts (opening hours from the client, 6 Dec 2026). No prices.
  */
 
 /** The live site's share image (website/images/og-image.jpg, 1200 × 630, no metadata). */
@@ -80,6 +80,12 @@ export function organizationLd(): JsonLdObject {
     address: { "@type": "PostalAddress", ...site.address },
     geo: { "@type": "GeoCoordinates", latitude: site.geo.latitude, longitude: site.geo.longitude },
     hasMap: site.mapsHref,
+    openingHoursSpecification: site.hours.schema.map((h) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [...h.days],
+      opens: h.opens,
+      closes: h.closes,
+    })),
     areaServed: "Raj Nagar Extension, Ghaziabad",
     sameAs: site.socials.map((s) => s.href),
   };
@@ -125,8 +131,18 @@ export function courseLd({ name, description, path }: { name: string; descriptio
   };
 }
 
-/** Article on a blog post. No dates: the live articles show none (BUILD-PROGRESS question 16). */
-export function articleLd({ headline, description, path }: { headline: string; description: string; path: string }): JsonLdObject {
+/** Article on a blog post. `published` is YYYY-MM-DD (assumed dates, src/content/blogs.ts). */
+export function articleLd({
+  headline,
+  description,
+  path,
+  published,
+}: {
+  headline: string;
+  description: string;
+  path: string;
+  published: string;
+}): JsonLdObject {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -136,6 +152,7 @@ export function articleLd({ headline, description, path }: { headline: string; d
     mainEntityOfPage: absoluteUrl(path),
     image: absoluteUrl(ogImage.url),
     inLanguage: "en-IN",
+    datePublished: published,
     author: { "@type": "Organization", "@id": ORG_ID, name: site.name, url: `${site.url}/` },
     publisher: { "@type": "Organization", "@id": ORG_ID, name: site.name, logo: absoluteUrl("/images/logo.webp") },
   };
