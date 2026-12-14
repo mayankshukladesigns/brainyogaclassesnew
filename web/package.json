@@ -17,9 +17,9 @@
     "check:media": "node scripts/import-images.mjs --check public && node scripts/strip-video-metadata.mjs --check public"
   },
   "dependencies": {
-    "botid": "1.5.14",
+    "botid": "1.5.15",
     "motion": "14.14.0",
-    "next": "16.4.6",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
@@ -27,15 +27,15 @@
   "devDependencies": {
     "@mdx-js/loader": "3.1.1",
     "@mdx-js/react": "3.1.1",
-    "@next/mdx": "16.4.6",
-    "@playwright/test": "1.65.2",
+    "@next/mdx": "16.5.1",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/mdx": "2.0.14",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "10.16.0",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }
